@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Чек-лист</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px -apple-system,Segoe UI,Roboto,sans-serif;background:#f2f3f5;color:#1c1c1e}
+header{position:sticky;top:0;background:#fff;padding:10px 12px 8px;border-bottom:1px solid #ddd;z-index:5}
+h1{font-size:17px;margin:0 0 6px}.tabs{display:flex;gap:6px;overflow-x:auto}
+.tab{padding:6px 10px;border-radius:14px;background:#e9eaee;color:#333;text-decoration:none;font-size:13px;white-space:nowrap}
+.tab.on{background:#2f6fde;color:#fff}#st{font-size:12px;color:#888;margin-top:4px}
+.sec{padding:14px 12px 4px;font-size:12px;font-weight:600;color:#666;text-transform:uppercase}
+.it{background:#fff;margin:0 8px 6px;border-radius:10px;padding:8px 8px 8px 12px}
+.row{display:flex;align-items:center;gap:8px}.nm{flex:1;line-height:1.3}
+.b{border:1.5px solid #d0d3d9;background:#fff;border-radius:9px;min-width:44px;height:40px;font-size:19px;padding:0 6px}
+.b.ok.on{background:#dff5e1;border-color:#34a853}.b.bad.on{background:#fde8e6;border-color:#e0533d}.b.off{opacity:.25}
+.ex{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.s{border:1px solid #d0d3d9;background:#f7f8fa;border-radius:8px;padding:7px 10px;font-size:14px;color:#1c1c1e}
+.s.fx{background:#fff4d6;border-color:#e3b23c}.fixed{font-size:13px;color:#a07800;margin-top:6px}
+.rm{margin-top:8px;display:none}.rm textarea{width:100%;min-height:60px;border:1px solid #ccc;border-radius:8px;padding:8px;font:inherit}
+.rm .acts{display:flex;gap:6px;margin-top:6px;align-items:center}.rm .send{background:#2f6fde;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px}
+.thumb{max-height:48px;border-radius:6px}.done{color:#34a853;font-size:13px}.msg{padding:30px 20px;color:#555}
+</style></head><body>
+<header><h1 id="ttl">Чек-лист</h1><div class="tabs" id="tabs"></div><div id="st">Загружаю…</div></header>
+<div id="list"></div><div style="height:40px"></div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbxzionpEJ1rDa-elFkjT07Nv5fJcgeLqkPOn2He4xukyCZ1qBNS_wcTpXGmtAG6K8RE/exec';
+var P = new URLSearchParams(location.search), T = P.get('t') || '', Z = +(P.get('z') || 0);
+var S = null, BOSS = false, Q = [], busy = false, timer = null, pend = {};
+try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch (e) {}
+function el(t, c, x){var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;}
+function st(t){document.getElementById('st').textContent=t;}
+function post(body){ return fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){ if(!j.ok) throw new Error(j.err||'ошибка'); return j; }); }
+function find(row){for(var i=0;i<S.sections.length;i++)for(var j=0;j<S.sections[i].items.length;j++)if(S.sections[i].items[j].row===row)return S.sections[i].items[j];}
+function head(){
+  document.getElementById('ttl').textContent='📋 '+S.zone+' · неделя '+S.week;
+  document.title='Чек-лист · '+S.zone;
+  var tb=document.getElementById('tabs'); tb.innerHTML='';
+  S.zones.forEach(function(n,i){var a=el('a','tab'+(i===S.z?' on':''),n); a.href='?z='+i+'&t='+encodeURIComponent(T); tb.appendChild(a);});
+}
+function draw(){
+  var L=document.getElementById('list'); L.innerHTML='';
+  S.sections.forEach(function(s){
+    L.appendChild(el('div','sec',s.name));
+    s.items.forEach(function(it){ L.appendChild(card(it)); });
+  });
+}
+function card(it){
+  var c=el('div','it'); c.id='r'+it.row;
+  var locked = it.m==='bad' && !BOSS;
+  var r=el('div','row'); r.appendChild(el('div','nm',it.name));
+  var bo=el('button','b ok'+(it.m==='ok'?' on':'')+(locked?' off':''),'✅');
+  bo.onclick=function(){ if(locked) return; act(it, it.m==='ok'?'clr':'ok'); };
+  var bb=el('button','b bad'+(it.m==='bad'?' on':''),'⚠️'); bb.onclick=function(){ if(it.m==='bad'){ toggleRm(it.row); } else { act(it,'bad'); openRm(it.row); } };
+  r.appendChild(bo); r.appendChild(bb); c.appendChild(r);
+  if(it.m==='bad'){
+    if(it.f) c.appendChild(el('div','fixed','🔧 Исправлено'));
+    var ex=el('div','ex');
+    if(!it.f){ var fx=el('button','s fx','🔧 Исправлено'); fx.onclick=function(){ act(it,'fix'); }; ex.appendChild(fx); }
+    if(BOSS){ var cl=el('button','s','↩ Очистить'); cl.onclick=function(){ act(it,'clr'); }; ex.appendChild(cl); }
+    var ds=el('button','s','✏️ Описать / фото'); ds.onclick=function(){ toggleRm(it.row); }; ex.appendChild(ds);
+    c.appendChild(ex);
+    c.appendChild(remarkBox(it));
+  }
+  return c;
+}
+function remarkBox(it){
+  var w=el('div','rm'); w.id='rm'+it.row;
+  var ta=el('textarea'); ta.placeholder='Что не так (необязательно)'; w.appendChild(ta);
+  var a=el('div','acts');
+  var fi=document.createElement('input'); fi.type='file'; fi.accept='image/*'; fi.style.display='none';
+  var pb=el('button','s','📷 Фото'); pb.onclick=function(){ fi.click(); };
+  var th=el('img','thumb'); th.style.display='none';
+  var snd=el('button','send','Отправить'); var dn=el('span','done','');
+  var b64=null;
+  fi.onchange=function(){ var f=fi.files[0]; if(!f) return; shrink(f,function(d){ b64=d; th.src='data:image/jpeg;base64,'+d; th.style.display=''; }); };
+  snd.onclick=function(){
+    if(!ta.value.trim() && !b64){ dn.textContent='Добавьте текст или фото'; return; }
+    snd.disabled=true; dn.textContent='Отправляю…';
+    post({api:'remark', t:T, z:S.z, row:it.row, text:ta.value, b64:b64})
+      .then(function(){ dn.textContent='✓ Отправлено'; ta.value=''; b64=null; th.style.display='none'; snd.disabled=false; })
+      .catch(function(e){ dn.textContent='Ошибка: '+e.message; snd.disabled=false; });
+  };
+  a.appendChild(pb); a.appendChild(th); a.appendChild(snd); a.appendChild(dn); a.appendChild(fi); w.appendChild(a);
+  return w;
+}
+function openRm(row){ setTimeout(function(){ var b=document.getElementById('rm'+row); if(b){ b.style.display='block'; } }, 0); }
+function toggleRm(row){ var b=document.getElementById('rm'+row); if(b) b.style.display = b.style.display==='block'?'none':'block'; }
+function shrink(file, cb){
+  var img=new Image(), rd=new FileReader();
+  rd.onload=function(){ img.onload=function(){ var k=Math.min(1, 1600/Math.max(img.width,img.height)); var cv=document.createElement('canvas'); cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); cb(cv.toDataURL('image/jpeg',0.8).split(',')[1]); }; img.src=rd.result; };
+  rd.readAsDataURL(file);
+}
+function act(it, kind){
+  if(kind==='ok'){ it.m='ok'; it.f=false; }
+  else if(kind==='bad'){ it.m='bad'; it.f=false; }
+  else if(kind==='fix'){ it.f=true; }
+  else if(kind==='clr'){ it.m=''; it.f=false; }
+  var box=document.getElementById('rm'+it.row), keepOpen = box && box.style.display==='block';
+  var old=document.getElementById('r'+it.row); old.parentNode.replaceChild(card(it),old);
+  if(keepOpen && it.m==='bad') openRm(it.row);
+  Q.push({row: it.row, kind: kind}); pend[it.row]=(pend[it.row]||0)+1;
+  st('Сохраняю…'); clearTimeout(timer); timer=setTimeout(flush, 1200);
+}
+function flush(){
+  if(busy || !Q.length) return;
+  busy=true; var batch=Q.splice(0, Q.length);
+  post({api:'save', t:T, z:S.z, ops:batch}).then(function(j){
+    var ns=j.state;
+    batch.forEach(function(o){ pend[o.row]--; });
+    busy=false;
+    if(Q.length){ flush(); return; }
+    S.week=ns.week; ns.sections.forEach(function(s){ s.items.forEach(function(n){ var it=find(n.row); if(it && !pend[n.row] && (it.m!==n.m || it.f!==n.f)){ it.m=n.m; it.f=n.f; var o=document.getElementById('r'+n.row); if(o) o.parentNode.replaceChild(card(it),o); } }); });
+    st('✓ Все отметки сохранены в таблицу');
+  }).catch(function(e){
+    busy=false; Q=batch.concat(Q); st('Нет связи, повторю… ('+e.message+')'); clearTimeout(timer); timer=setTimeout(flush, 4000);
+  });
+}
+window.addEventListener('beforeunload', function(e){ if(Q.length||busy){ e.preventDefault(); e.returnValue=''; } });
+fetch(API+'?api=state&z='+Z+'&t='+encodeURIComponent(T)).then(function(r){return r.json();}).then(function(j){
+  if(!j.ok){ st(''); document.getElementById('list').innerHTML=''; document.getElementById('list').appendChild(el('div','msg',j.err||'Нет доступа')); return; }
+  S=j.state; BOSS=!!j.boss; head(); draw(); st('Все отметки сохранены');
+}).catch(function(e){ st('Не удалось загрузить: '+e.message+'. Закройте и откройте снова.'); });
+</script></body></html>
