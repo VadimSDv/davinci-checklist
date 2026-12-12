@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Аптечки</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;font:15px/1.35 -apple-system,system-ui,sans-serif;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111)}
+#tabs{position:sticky;top:0;display:flex;gap:6px;padding:8px;background:var(--tg-theme-bg-color,#fff);z-index:2;border-bottom:1px solid #8883}
+.tab{flex:1;padding:8px 4px;border:0;border-radius:10px;background:#8882;color:inherit;font-size:13px}
+.tab.on{background:var(--tg-theme-button-color,#2a8cff);color:var(--tg-theme-button-text-color,#fff)}
+#info{padding:6px 12px;font-size:13px;opacity:.75}
+.it{margin:6px 8px;padding:10px;border-radius:12px;background:#8881}
+.it.y{background:#fff3c4;color:#4a3b00}.it.r{background:#ffd6d6;color:#5a0000}.it.x{background:#8b0000;color:#fff}
+.top{display:flex;justify-content:space-between;gap:8px}.nm{font-weight:600}.dt{white-space:nowrap;font-size:13px}
+.bt{display:flex;gap:6px;margin-top:8px}
+.b{flex:1;padding:8px 4px;border:0;border-radius:9px;background:#fff9;color:#111;font-size:14px}
+.b.on{background:#2fa84f;color:#fff}.b.more{flex:0 0 44px}
+.nt{font-size:12px;opacity:.75;margin-top:4px}
+#done{display:block;width:calc(100% - 16px);margin:14px 8px 30px;padding:12px;border:0;border-radius:12px;background:var(--tg-theme-button-color,#2a8cff);color:var(--tg-theme-button-text-color,#fff);font-size:16px}
+#mask{display:none;position:fixed;inset:0;background:#0007;z-index:5;align-items:flex-end}
+#box{background:var(--tg-theme-bg-color,#fff);width:100%;padding:16px;border-radius:16px 16px 0 0;box-sizing:border-box}
+#box input,#box textarea{width:100%;box-sizing:border-box;font-size:17px;padding:10px;margin:6px 0 10px;border:1px solid #8886;border-radius:10px;background:transparent;color:inherit}
+#box .row{display:flex;gap:8px}#box button{flex:1;padding:11px;border:0;border-radius:10px;font-size:15px}
+.pri{background:var(--tg-theme-button-color,#2a8cff);color:#fff}.sec{background:#8883;color:inherit}.dan{background:#c0392b;color:#fff}
+#st{position:fixed;bottom:8px;right:8px;font-size:12px;padding:4px 8px;border-radius:8px;background:#0008;color:#fff;display:none;z-index:9}
+</style></head><body>
+<div id="tabs"></div><div id="info">Загрузка…</div><div id="list"></div>
+<button id="done">✅ Проверка завершена</button>
+<div id="mask"><div id="box"></div></div><div id="st"></div>
+<script>
+(function(){
+var tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand();}
+var q=new URLSearchParams(location.search), T=q.get('t')||'', API=q.get('a')||'';
+if(!/^https:\/\/script\.google\.com\//.test(API)) API='';
+var S=null, Z=+(localStorage.getItem('az')||0), busy=0, queue=[];
+function $(id){return document.getElementById(id)}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function st(t){var s=$('st');s.textContent=t;s.style.display=t?'block':'none'}
+function cls(r){if(r.days===null)return '';if(r.days<0)return 'x';if(r.days<30)return 'r';if(r.days<60)return 'y';return ''}
+function left(r){if(r.days===null)return 'нет даты';if(r.days<0)return 'просрочено '+(-r.days)+' дн';return 'осталось '+r.days+' дн'}
+function tabs(){var t=$('tabs');t.innerHTML='';['Противошоковая','АнтиСПИД','Ургентный'].forEach(function(n,i){var b=el('button','tab'+(i===Z?' on':''),n);b.onclick=function(){Z=i;localStorage.setItem('az',i);draw()};t.appendChild(b)})}
+function draw(){
+  tabs(); var sh=S[Z], L=$('list'); L.innerHTML='';
+  var done=sh.rows.filter(function(r){return r.checked}).length, red=sh.rows.filter(function(r){return r.days!==null&&r.days<30}).length;
+  $('info').textContent='Отмечено '+done+' из '+sh.rows.length+(red?' · требуют замены: '+red:'');
+  sh.rows.forEach(function(r){
+    var c=el('div','it '+cls(r)), top=el('div','top');
+    top.appendChild(el('div','nm',r.name));
+    var d=el('div','dt',(r.date?'до '+r.date:'')); d.appendChild(el('div',null,left(r))); top.appendChild(d); c.appendChild(top);
+    if(r.qty) c.appendChild(el('div','nt','Количество: '+r.qty));
+    var bt=el('div','bt'), ok=el('button','b'+(r.checked?' on':''),r.checked?'☑️ На месте':'✅ На месте');
+    ok.onclick=function(){ if(r.checked) return; r.checked=true; draw(); send({api:'ok',z:Z,row:r.row,name:r.name,date:r.date}); };
+    var rp=el('button','b','🔄 Замена'); rp.onclick=function(){repBox(r)};
+    var mo=el('button','b more','⋯'); mo.onclick=function(){moreBox(r)};
+    bt.appendChild(ok);bt.appendChild(rp);bt.appendChild(mo);c.appendChild(bt); L.appendChild(c);
+  });
+}
+function box(html){$('box').innerHTML='';$('box').appendChild(html);$('mask').style.display='flex'}
+function close(){$('mask').style.display='none'}
+$('mask').onclick=function(e){if(e.target.id==='mask')close()};
+function repBox(r){
+  var f=el('div'); f.appendChild(el('div','nm','🔄 Замена: '+r.name)); f.appendChild(el('div','nt','Старая партия: '+(r.date?'до '+r.date:'без даты')));
+  f.appendChild(el('div',null,'Годен до (новая партия):')); var di=el('input'); di.type='date'; f.appendChild(di);
+  f.appendChild(el('div',null,'Количество (можно пусто):')); var qi=el('input'); qi.type='number'; qi.inputMode='numeric'; f.appendChild(qi);
+  var rw=el('div','row'), c=el('button','sec','Отмена'), s=el('button','pri','Сохранить'); c.onclick=close;
+  s.onclick=function(){ if(!di.value){di.focus();return} close(); send({api:'rep',z:Z,row:r.row,name:r.name,date:r.date,newDate:di.value,qty:qi.value}); };
+  rw.appendChild(c);rw.appendChild(s);f.appendChild(rw); box(f);
+}
+function moreBox(r){
+  var f=el('div'); f.appendChild(el('div','nm',r.name));
+  f.appendChild(el('div',null,'Что не так (необязательно):')); var tx=el('textarea'); tx.rows=2; f.appendChild(tx);
+  var rw=el('div','row'), b1=el('button','pri','⚠️ Нет / повреждено'), b2=el('button','dan','🗑 Утилизировано');
+  b1.onclick=function(){close();r.checked=true;draw();send({api:'bad',z:Z,row:r.row,name:r.name,date:r.date,text:tx.value})};
+  b2.onclick=function(){close();send({api:'util',z:Z,row:r.row,name:r.name,date:r.date})};
+  rw.appendChild(b1);rw.appendChild(b2);f.appendChild(rw);
+  var c=el('button','sec','Отмена'); c.style.marginTop='8px'; c.style.width='100%'; c.onclick=close; f.appendChild(c); box(f);
+}
+function send(op){op.t=T;queue.push(op);pump()}
+function pump(){
+  if(busy||!queue.length) return; busy=1; var op=queue.shift(); st('Сохраняю…');
+  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(op)}).then(function(r){return r.json()}).then(function(j){
+    busy=0; if(j.state){S=j.state; if(!queue.length) draw();}
+    if(!j.ok) alertMsg(j.err||'Ошибка'); if(!queue.length) st(op.api==='done'?'Итог отправлен':''); if(op.api==='done') setTimeout(function(){st('')},2500);
+    pump();
+  }).catch(function(){busy=0;queue.unshift(op);st('Нет связи, повторяю…');setTimeout(pump,4000)});
+}
+function alertMsg(t){if(tg&&tg.showAlert)tg.showAlert(t);else alert(t)}
+$('done').onclick=function(){send({api:'done'})};
+if(!API||!T){$('info').textContent='Откройте страницу кнопкой «📦 Открыть аптечки» в боте.';return}
+fetch(API+'?api=state&t='+encodeURIComponent(T)).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){$('info').textContent=j.err||'Нет доступа';return} S=j.state; draw();
+}).catch(function(){$('info').textContent='Не удалось загрузить. Проверьте интернет и откройте снова.'});
+})();
+</script></body></html>
