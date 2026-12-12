@@ -22,6 +22,7 @@ h1{font-size:17px;margin:0 0 6px}.tabs{display:flex;gap:6px;overflow-x:auto}
 <header><h1 id="ttl">Чек-лист</h1><div class="tabs" id="tabs"></div><div id="st">Загружаю…</div></header>
 <div id="list"></div><div style="height:40px"></div>
 <script>
+(function(){
 var API = 'https://script.google.com/macros/s/AKfycbxzionpEJ1rDa-elFkjT07Nv5fJcgeLqkPOn2He4xukyCZ1qBNS_wcTpXGmtAG6K8RE/exec';
 var P = new URLSearchParams(location.search), T = P.get('t') || '', Z = +(P.get('z') || 0);
 var S = null, BOSS = false, Q = [], busy = false, timer = null, pend = {};
@@ -29,8 +30,8 @@ try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch (e) {}
 function el(t, c, x){var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;}
 function st(t){document.getElementById('st').textContent=t;}
 function post(body){ return fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){ if(!j.ok) throw new Error(j.err||'ошибка'); return j; }); }
-function find(row){for(var i=0;i<S.sections.length;i++)for(var j=0;j<S.sections[i].items.length;j++)if(S.sections[i].items[j].row===row)return S.sections[i].items[j];}
-function head(){
+function findIt(row){for(var i=0;i<S.sections.length;i++)for(var j=0;j<S.sections[i].items.length;j++)if(S.sections[i].items[j].row===row)return S.sections[i].items[j];}
+function drawHead(){
   document.getElementById('ttl').textContent='📋 '+S.zone+' · неделя '+S.week;
   document.title='Чек-лист · '+S.zone;
   var tb=document.getElementById('tabs'); tb.innerHTML='';
@@ -108,7 +109,7 @@ function flush(){
     batch.forEach(function(o){ pend[o.row]--; });
     busy=false;
     if(Q.length){ flush(); return; }
-    S.week=ns.week; ns.sections.forEach(function(s){ s.items.forEach(function(n){ var it=find(n.row); if(it && !pend[n.row] && (it.m!==n.m || it.f!==n.f)){ it.m=n.m; it.f=n.f; var o=document.getElementById('r'+n.row); if(o) o.parentNode.replaceChild(card(it),o); } }); });
+    S.week=ns.week; ns.sections.forEach(function(s){ s.items.forEach(function(n){ var it=findIt(n.row); if(it && !pend[n.row] && (it.m!==n.m || it.f!==n.f)){ it.m=n.m; it.f=n.f; var o=document.getElementById('r'+n.row); if(o) o.parentNode.replaceChild(card(it),o); } }); });
     st('✓ Все отметки сохранены в таблицу');
   }).catch(function(e){
     busy=false; Q=batch.concat(Q); st('Нет связи, повторю… ('+e.message+')'); clearTimeout(timer); timer=setTimeout(flush, 4000);
@@ -117,6 +118,7 @@ function flush(){
 window.addEventListener('beforeunload', function(e){ if(Q.length||busy){ e.preventDefault(); e.returnValue=''; } });
 fetch(API+'?api=state&z='+Z+'&t='+encodeURIComponent(T)).then(function(r){return r.json();}).then(function(j){
   if(!j.ok){ st(''); document.getElementById('list').innerHTML=''; document.getElementById('list').appendChild(el('div','msg',j.err||'Нет доступа')); return; }
-  S=j.state; BOSS=!!j.boss; head(); draw(); st('Все отметки сохранены');
+  S=j.state; BOSS=!!j.boss; drawHead(); draw(); st('Все отметки сохранены');
 }).catch(function(e){ st('Не удалось загрузить: '+e.message+'. Закройте и откройте снова.'); });
+})();
 </script></body></html>
