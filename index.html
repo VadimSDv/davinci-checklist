@@ -17,10 +17,12 @@ h1{font-size:17px;margin:0 0 6px}.tabs{display:flex;gap:6px;overflow-x:auto}
 .s.fx{background:#fff4d6;border-color:#e3b23c}.fixed{font-size:13px;color:#a07800;margin-top:6px}
 .rm{margin-top:8px;display:none}.rm textarea{width:100%;min-height:60px;border:1px solid #ccc;border-radius:8px;padding:8px;font:inherit}
 .rm .acts{display:flex;gap:6px;margin-top:6px;align-items:center}.rm .send{background:#2f6fde;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px}
+.b:not(.on){filter:grayscale(1);opacity:.35}.it.un{box-shadow:inset 4px 0 0 #f0b400}#cnt{font-size:13px;font-weight:600;color:#a07800;margin-top:4px}#cnt.all{color:#34a853}
+.ask{background:#fff4d6;border:1px solid #e3b23c;margin:8px;border-radius:10px;padding:10px}.ask .q{margin-bottom:6px}.ask .row2{display:flex;gap:6px;align-items:center;margin-top:6px}
 .thumb{max-height:48px;border-radius:6px}.done{color:#34a853;font-size:13px}.msg{padding:30px 20px;color:#555}
 </style></head><body>
-<header><h1 id="ttl">Чек-лист</h1><div class="tabs" id="tabs"></div><div id="st">Загружаю…</div></header>
-<div id="list"></div><div style="height:40px"></div>
+<header><h1 id="ttl">Чек-лист</h1><div class="tabs" id="tabs"></div><div id="cnt"></div><div id="st">Загружаю…</div></header>
+<div id="ask"></div><div id="list"></div><div style="height:40px"></div>
 <script>
 (function(){
 var API = 'https://script.google.com/macros/s/AKfycbxzionpEJ1rDa-elFkjT07Nv5fJcgeLqkPOn2He4xukyCZ1qBNS_wcTpXGmtAG6K8RE/exec';
@@ -37,7 +39,24 @@ function drawHead(){
   var tb=document.getElementById('tabs'); tb.innerHTML='';
   S.zones.forEach(function(n,i){var a=el('a','tab'+(i===S.z?' on':''),n); a.href='?z='+i+'&t='+encodeURIComponent(T); tb.appendChild(a);});
 }
+function count(){
+  var n=0,x=0; S.sections.forEach(function(s){ s.items.forEach(function(it){ n++; if(it.m) x++; }); });
+  var e=document.getElementById('cnt'); e.textContent = x===n ? '✔ Отмечены все '+n+' пунктов' : 'Отмечено '+x+' из '+n+' (не отмеченные выделены жёлтым)'; e.className = x===n ? 'all' : '';
+}
+function renderAsk(list){
+  var A=document.getElementById('ask'); A.innerHTML='';
+  (list||[]).forEach(function(q){
+    var w=el('div','ask'); w.appendChild(el('div','q','📷 Выборочная проверка: сфотографируйте пункт «'+q.name+'» и отправьте директору.'));
+    var r=el('div','row2'); var fi=document.createElement('input'); fi.type='file'; fi.accept='image/*'; fi.style.display='none';
+    var pb=el('button','s','📷 Сделать фото'); var dn=el('span','done','');
+    pb.onclick=function(){ fi.click(); };
+    fi.onchange=function(){ var f=fi.files[0]; if(!f) return; pb.disabled=true; dn.textContent='Отправляю…';
+      shrink(f,function(d){ post({api:'photo', t:T, z:S.z, row:q.row, b64:d}).then(function(){ dn.textContent='✓ Фото отправлено'; setTimeout(function(){ w.remove(); }, 1500); }).catch(function(e){ dn.textContent='Ошибка: '+e.message; pb.disabled=false; }); }); };
+    r.appendChild(pb); r.appendChild(dn); r.appendChild(fi); w.appendChild(r); A.appendChild(w);
+  });
+}
 function draw(){
+  count();
   var L=document.getElementById('list'); L.innerHTML='';
   S.sections.forEach(function(s){
     L.appendChild(el('div','sec',s.name));
@@ -45,7 +64,7 @@ function draw(){
   });
 }
 function card(it){
-  var c=el('div','it'); c.id='r'+it.row;
+  var c=el('div','it'+(it.m?'':' un')); c.id='r'+it.row;
   var locked = it.m==='bad' && !BOSS;
   var r=el('div','row'); r.appendChild(el('div','nm',it.name));
   var bo=el('button','b ok'+(it.m==='ok'?' on':'')+(locked?' off':''),'✅');
@@ -98,6 +117,7 @@ function act(it, kind){
   var box=document.getElementById('rm'+it.row), keepOpen = box && box.style.display==='block';
   var old=document.getElementById('r'+it.row); old.parentNode.replaceChild(card(it),old);
   if(keepOpen && it.m==='bad') openRm(it.row);
+  count();
   Q.push({row: it.row, kind: kind}); pend[it.row]=(pend[it.row]||0)+1;
   st('Сохраняю…'); clearTimeout(timer); timer=setTimeout(flush, 1200);
 }
@@ -110,6 +130,7 @@ function flush(){
     busy=false;
     if(Q.length){ flush(); return; }
     S.week=ns.week; ns.sections.forEach(function(s){ s.items.forEach(function(n){ var it=findIt(n.row); if(it && !pend[n.row] && (it.m!==n.m || it.f!==n.f)){ it.m=n.m; it.f=n.f; var o=document.getElementById('r'+n.row); if(o) o.parentNode.replaceChild(card(it),o); } }); });
+    if(ns.ask && ns.ask.length) renderAsk(ns.ask);
     st('✓ Все отметки сохранены в таблицу');
   }).catch(function(e){
     busy=false; Q=batch.concat(Q); st('Нет связи, повторю… ('+e.message+')'); clearTimeout(timer); timer=setTimeout(flush, 4000);
@@ -118,7 +139,7 @@ function flush(){
 window.addEventListener('beforeunload', function(e){ if(Q.length||busy){ e.preventDefault(); e.returnValue=''; } });
 fetch(API+'?api=state&z='+Z+'&t='+encodeURIComponent(T)).then(function(r){return r.json();}).then(function(j){
   if(!j.ok){ st(''); document.getElementById('list').innerHTML=''; document.getElementById('list').appendChild(el('div','msg',j.err||'Нет доступа')); return; }
-  S=j.state; BOSS=!!j.boss; drawHead(); draw(); st('Все отметки сохранены');
+  S=j.state; BOSS=!!j.boss; drawHead(); draw(); renderAsk(S.ask); st('Все отметки сохранены');
 }).catch(function(e){ st('Не удалось загрузить: '+e.message+'. Закройте и откройте снова.'); });
 })();
 </script></body></html>
