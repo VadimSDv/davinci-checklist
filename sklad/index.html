@@ -511,14 +511,42 @@ SCREENS.stock=function(A,arg){
 };
 
 // ---------- Журнал операций ----------
+function opsList(){
+  const m={}, out=[];
+  (D&&D.uses||[]).forEach(u=>{ const k=u.d+'|'+(u.pat||'')+'|'+(u.doc||''); let o=m[k]; if(!o){ o=m[k]={k:k,d:u.d,pat:u.pat,doc:u.doc,rows:[]}; out.push(o); } o.rows.push(u); });
+  return out;
+}
 SCREENS.uses=function(A){
   add(A,head('Журнал операций',true));
   const m=h('main'), c=h('div',{cls:'card'});
-  const list=D&&D.uses||[];
-  if(!list.length) add(c,h('div',{cls:'sub'},'Списаний пока нет'));
-  list.forEach(u=>add(c,h('div',{cls:'row'},h('span',{cls:'dot '+(u.lot?(u.chk?'grn':'blu'):'org')}),
-    h('div',{cls:'nm'},u.pos+' — '+u.q,h('div',{cls:'sub'},u.d+' · '+(u.pat||'—')+(u.tooth?' · зуб '+u.tooth:'')+(isR('Врач')?'':' · '+u.doc)+' · '+(u.lot?'LOT '+u.lot:'⚠ без LOT')+(u.chk?' · проверено':'')),u.cc?h('div',{cls:'warn'},u.cc):null))));
+  const ops=opsList();
+  if(!ops.length) add(c,h('div',{cls:'sub'},'Списаний пока нет'));
+  ops.forEach(o=>{
+    const noLot=o.rows.filter(u=>!u.lot).length, allChk=o.rows.every(u=>u.chk);
+    const teeth=o.rows.map(u=>u.tooth).filter((t,i,a)=>t&&a.indexOf(t)===i);
+    add(c,h('div',{cls:'row click',onclick:()=>go('op',o.k)},h('span',{cls:'dot '+(noLot?'org':(allChk?'grn':'blu'))}),
+      h('div',{cls:'nm'},h('div',null,h('b',null,o.d+' · '+(o.pat||'—')),(isR('Врач')?'':' · '+o.doc)),
+        h('div',{cls:'sub'},'позиций: '+o.rows.length+(teeth.length?' · зубы: '+teeth.join(', '):'')+(noLot?' · ⚠ без LOT: '+noLot:'')+(allChk?' · проверено':''))),
+      h('div',{cls:'r'},'›')));
+  });
   add(m,c); add(A,m);
+};
+SCREENS.op=function(A,k){
+  add(A,head('Операция',true));
+  const m=h('main'), o=opsList().filter(x=>x.k===k)[0];
+  if(!o){ add(m,h('div',{cls:'card'},'Операция не найдена. Обновите.')); add(A,m); return; }
+  const c=h('div',{cls:'card'});
+  add(c,h('div',{cls:'h2'},o.d+' · '+(o.pat||'—')),h('div',{cls:'sub'},o.doc));
+  o.rows.slice().sort((a,b)=>String(a.tooth).localeCompare(String(b.tooth),'ru',{numeric:true})).forEach(u=>add(c,h('div',{cls:'line'+(u.lot?'':' bad')},
+    h('div',{cls:'ttl'},(u.tooth?'зуб '+u.tooth+': ':'')+u.pos+' — '+u.q),
+    h('div',{cls:'sub'},(u.lot?'LOT '+u.lot:'⚠ без LOT')+(u.chk?' · ✓ проверено координатором':' · не проверено')+(u.who?' · внёс '+u.who:'')),
+    u.cc?h('div',{cls:'warn'},'Координатор: '+u.cc):null)));
+  add(m,c);
+  if(isR('Врач','Ассистент','Директор')) add(m,h('button',{cls:'btn',onclick:()=>{
+    const p=o.d.split('.'); F.use={d:p.length===3?p[2]+'-'+p[1]+'-'+p[0]:today(),doc:o.doc,pat:o.pat,items:[],pk:(F.use&&F.use.pk)||{},from:false}; saveF(); go('use');
+  }},'＋ Добавить позицию в эту операцию'));
+  add(m,h('div',{cls:'sub',style:'text-align:center;margin-top:10px'},'Исправить или удалить строку может координатор или директор в таблице, лист «Расход».'));
+  add(A,m);
 };
 
 // ---------- Приход ----------
