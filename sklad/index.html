@@ -472,7 +472,7 @@ SCREENS.use=function(A){
     post({api:'use',d:f.d,doc:f.doc,pat:f.pat,items:f.items},()=>{ F.use={d:today(),doc:'',pat:'',items:[],pk:f.pk,from:false}; saveF(); });
   }},'Списать'));
   add(m,L);
-  add(m,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,tooth:'',lot:''}); saveF(); render(); },{title:'Добавить ещё позицию'}));
+  add(m,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,tooth:'',lot:''}); saveF(); render(); toast('Добавлено в «Поставили»: '+shortName(it)+' × '+q+'. Впишите зуб и LOT выше.'); },{title:'Добавить ещё позицию'}));
   add(A,m);
 };
 
@@ -663,7 +663,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='4';
+const VER='5';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
