@@ -52,6 +52,10 @@ textarea{min-height:60px}
 .qty input{width:64px;text-align:center}
 .lnk{color:#1f6fe5;background:none;border:0;font:inherit;padding:4px 0;cursor:pointer;white-space:nowrap}
 .lnk.red{color:#c62828;background:none}
+.fdi{margin:4px 0 8px}.fr{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:3px 0}.jaw{border-top:2px dashed #ccd;margin:6px 0}
+.th{padding:9px 0;border:1px solid #ccd;border-radius:8px;background:#fff;font:inherit;font-size:13px;cursor:pointer;color:#1c1c1e}
+.th.on{background:#e3f0ff;border-color:#1f6fe5}.th.imp{background:#1f6fe5;color:#fff}.th.cur{outline:3px solid #ef8a00}
+.tp{border:2px solid #1f6fe5}
 .warn{background:#fff4e5;border-radius:10px;padding:8px 10px;font-size:13px;color:#8a4b00;margin-top:6px}
 .bad{background:#fdecea;color:#b71c1c}
 .err{color:#c62828;font-size:13px}
@@ -174,7 +178,7 @@ function amdText(o){
 // ===== выбор позиции: система → деталь → поверхность/угол → размер =====
 function picker(st,onPick,opt){
   opt=opt||{};
-  let items=CAT; if(opt.stockOnly) items=items.filter(it=>stk(it.pos)>0);
+  let items=CAT; if(opt.stockOnly) items=items.filter(it=>stk(it.pos)>0); if(opt.filter) items=items.filter(opt.filter);
   const systems=SYS.filter(s=>items.some(it=>it.sys===s));
   const box=h('div',{cls:'card'});
   if(!systems.length){ add(box,h('div',{cls:'sub'},opt.stockOnly?'На складе ничего нет':'Справочник пуст')); return box; }
@@ -207,10 +211,12 @@ function picker(st,onPick,opt){
       if(!hit.length) add(list,h('div',{cls:'sub'},'Ничего не найдено'));
       return;
     }
-    const crumbs=h('div',{cls:'sub',style:'margin:6px 0'});
-    if(st.w){ add(crumbs,h('button',{cls:'lnk',onclick:()=>{ if(st.s!=null) st.s=null; else st.w=null; saveF(); draw(); }},'← '),st.w+(st.s!=null&&st.s!==''?' · '+st.s:'')); add(list,crumbs); }
+    if(st.w&&!c.some(it=>it.w===st.w)){ st.w=null; st.s=null; }
+    const crumbs=h('div',{cls:'sub',style:'margin:6px 0'}), oneW=c.every(it=>it.w===c[0].w);
+    if(st.w&&!(oneW&&(st.s==null))){ add(crumbs,h('button',{cls:'lnk',onclick:()=>{ if(st.s!=null) st.s=null; else st.w=null; saveF(); draw(); }},'← '),st.w+(st.s!=null&&st.s!==''?' · '+st.s:'')); add(list,crumbs); }
     if(!st.w){
       const ws=[]; c.slice().sort((a,b)=>a.o-b.o).forEach(it=>{ if(ws.indexOf(it.w)<0) ws.push(it.w); });
+      if(ws.length===1){ st.w=ws[0]; st.s=null; return draw(); }
       add(list,h('div',{cls:'opts'},ws.map(w=>{ const n=c.filter(it=>it.w===w), have=n.reduce((a,it)=>a+stk(it.pos),0);
         return h('button',{cls:'opt',onclick:()=>{ st.w=w; st.s=null; saveF(); draw(); }},h('b',null,w),h('span',null,n.length+' вар.'+(have>0?' · есть '+have:''))); })));
       return;
@@ -439,13 +445,30 @@ SCREENS.ord=function(A,id){
   add(A,m);
 };
 
-// ---------- Списание на операции ----------
+// ---------- Списание на операции (зубная формула) ----------
+const FDI=[[18,17,16,15,14,13,12,11],[21,22,23,24,25,26,27,28],[48,47,46,45,44,43,42,41],[31,32,33,34,35,36,37,38]];
+function isImpl(pos){ return !!(BYPOS[pos]&&BYPOS[pos].w==='Имплант'); }
+function useLine(f,x,opt){
+  opt=opt||{};
+  const i=f.items.indexOf(x);
+  return h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},stockTxt(x.pos)),
+    lotCtl(x,lotsOf(x.pos)),
+    isImpl(x.pos)&&x.tooth?h('div',null,h('label',null,'Чем закрыли (отметка, со склада не списывается)'),
+      h('div',{cls:'chips'},CAPS.map(cp=>h('button',{cls:'chip'+(x.cap===cp?' on':''),onclick:()=>{ x.cap=x.cap===cp?'':cp; saveF(); render(); }},cp)))):null,
+    h('div',{style:'display:flex;align-items:center;justify-content:space-between;margin-top:6px'},
+      isImpl(x.pos)&&x.tooth?h('span',{cls:'sub'},'1 шт'):qtyCtl(x,'q',1),
+      h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'убрать')));
+}
+function toothSum(f,t){ return f.items.filter(x=>String(x.tooth)===String(t)); }
 SCREENS.use=function(A){
-  const f=F.use||(F.use={d:today(),doc:'',pat:'',items:[],pk:{},from:false});
+  const f=F.use||(F.use={d:today(),doc:'',pat:'',cm:'',items:[],pk:{},from:false});
+  if(!f.pki) f.pki={}; if(!f.pkm) f.pkm={};
   add(A,head('Списать на операции',true));
   const m=h('main'), c=h('div',{cls:'card'});
   add(c,h('div',{cls:'two'},h('div',null,field('Дата операции',f,'d',{type:'date'})),h('div',null,field('Пациент (фамилия)',f,'pat'))));
   if(!isR('Врач')) add(c,selectF('Врач',f,'doc',B.doctors));
+  add(c,h('label',null,'Комментарий к операции'));
+  const ta=h('textarea',{placeholder:'можно надиктовать: 🎤 на клавиатуре'}); ta.value=f.cm||''; ta.oninput=()=>{ f.cm=ta.value; saveF(); }; add(c,ta);
   add(c,h('button',{cls:'btn sec',onclick:()=>{ f.from=!f.from; saveF(); render(); }},f.from?'Скрыть заказы':'📋 Взять из заказа'));
   if(f.from){
     const pat=(f.pat||'').toLowerCase();
@@ -453,29 +476,69 @@ SCREENS.use=function(A){
     if(!list.length) add(c,h('div',{cls:'sub',style:'margin-top:8px'},'Открытых заказов'+(pat?' на этого пациента':'')+' нет'));
     list.forEach(o=>add(c,h('div',{cls:'row click',onclick:()=>{
       f.pat=o.pat||f.pat; if(!isR('Врач')) f.doc=o.doc||f.doc;
-      o.rows.filter(r=>r.st!=='Отменена'&&r.pos).forEach(r=>{ if(!f.items.some(x=>x.pos===r.pos)) f.items.push({pos:r.pos,q:r.q,tooth:'',lot:''}); });
-      f.from=false; saveF(); render(); toast('Позиции заказа подставлены. Отметьте, что реально поставили, и впишите LOT.');
+      o.rows.filter(r=>r.st!=='Отменена'&&r.pos).forEach(r=>{ if(!f.items.some(x=>x.pos===r.pos&&x.ord)) f.items.push({pos:r.pos,q:r.q,tooth:'',lot:'',ord:1}); });
+      f.from=false; saveF(); render(); toast('Позиции заказа ниже, в «Из заказа». Нажмите на зуб и перенесите на него.');
     }},h('div',{cls:'nm'},(o.pat||'без фамилии')+(o.op?' · '+o.op:''),h('div',{cls:'sub'},o.doc+' · поз.: '+o.rows.length)),tag(ordStatus(o)))));
   }
   add(m,c);
-  const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Поставили ('+f.items.length+')'));
-  if(!f.items.length) add(L,h('div',{cls:'sub'},'Добавьте позиции или возьмите из заказа'));
-  f.items.forEach((x,i)=>{
-    add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},stockTxt(x.pos)),
-      h('div',{cls:'two'},h('div',null,field('Зуб (FDI)',x,'tooth',{inputmode:'numeric',placeholder:'например 36'})),h('div',null,lotCtl(x,lotsOf(x.pos)))),
-      (BYPOS[x.pos]&&BYPOS[x.pos].w==='Имплант')?h('div',null,h('label',null,'Чем закрыли (отметка, со склада не списывается)'),
-        h('div',{cls:'chips'},CAPS.map(cp=>h('button',{cls:'chip'+(x.cap===cp?' on':''),onclick:()=>{ x.cap=x.cap===cp?'':cp; saveF(); render(); }},cp)))):null,
-      h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'не ставили'))));
+
+  // зубная формула
+  const Z=h('div',{cls:'card'}); add(Z,h('div',{cls:'h2'},'Зубная формула — нажмите на зуб'));
+  const grid=h('div',{cls:'fdi'});
+  FDI.forEach((row,ri)=>{ const r=h('div',{cls:'fr'+(ri%2?' rgt':'')}); row.forEach(t=>{
+    const its=toothSum(f,t), imp=its.some(x=>isImpl(x.pos));
+    add(r,h('button',{cls:'th'+(its.length?' on':'')+(imp?' imp':'')+(String(f.tooth)===String(t)?' cur':''),onclick:()=>{ f.tooth=String(f.tooth)===String(t)?null:t; saveF(); render(); const p=$('tpanel'); if(p) p.scrollIntoView({block:'start',behavior:'smooth'}); }},String(t)));
+  }); add(grid,r); if(ri===1) add(grid,h('div',{cls:'jaw'})); });
+  add(Z,grid);
+  const used=[]; f.items.forEach(x=>{ if(x.tooth&&used.indexOf(String(x.tooth))<0) used.push(String(x.tooth)); });
+  used.sort((a,b)=>Number(a)-Number(b)).forEach(t=>{ const its=toothSum(f,t);
+    add(Z,h('div',{cls:'row click',onclick:()=>{ f.tooth=t; saveF(); render(); }},h('div',{cls:'nm'},h('b',null,t+': '),
+      its.map(x=>(isImpl(x.pos)?'имплант '+shortName(BYPOS[x.pos]):x.pos+(x.q>1?' ×'+x.q:''))+(x.cap?' ('+x.cap.toLowerCase()+')':'')).join(' + ')),h('div',{cls:'r'},'›')));
   });
-  add(L,h('button',{cls:'btn',disabled:!f.items.length||null,onclick:()=>{
+  add(m,Z);
+
+  // меню зуба
+  if(f.tooth){
+    const t=String(f.tooth), its=toothSum(f,t), imp=its.filter(x=>isImpl(x.pos))[0];
+    const P=h('div',{cls:'card tp',id:'tpanel'});
+    add(P,h('div',{style:'display:flex;justify-content:space-between;align-items:center'},h('div',{cls:'h2',style:'margin:0'},'Зуб '+t),
+      h('button',{cls:'btn',style:'width:auto;margin:0;padding:8px 16px',onclick:()=>{ f.tooth=null; saveF(); render(); }},'Готово ✓')));
+    const pool=f.items.filter(x=>!x.tooth&&x.ord&&(!imp||!isImpl(x.pos)));
+    if(pool.length){ add(P,h('label',null,'Из заказа — нажмите, чтобы поставить на этот зуб'));
+      add(P,h('div',{cls:'chips'},pool.map(x=>h('button',{cls:'chip',onclick:()=>{
+        if(isImpl(x.pos)){ if(toothSum(f,t).some(y=>isImpl(y.pos))) return toast('На зубе уже есть имплант',true);
+          if((Number(x.q)||1)>1){ x.q=Number(x.q)-1; f.items.push({pos:x.pos,q:1,tooth:t,lot:''}); } else { x.tooth=t; x.q=1; } }
+        else x.tooth=t;
+        saveF(); render(); }},x.pos+(x.q>1?' ×'+x.q:'')))));
+    }
+    add(P,h('div',{cls:'h2',style:'margin-top:10px'},'Имплант'));
+    if(imp) add(P,useLine(f,imp));
+    else add(P,picker(f.pki,(it)=>{ f.items.push({pos:it.pos,q:1,tooth:t,lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)); },{noQty:true,filter:it=>it.w==='Имплант',title:'Выберите имплант (один на зуб)'}));
+    add(P,h('div',{cls:'h2',style:'margin-top:12px'},'Материалы на этот зуб'));
+    its.filter(x=>!isImpl(x.pos)).forEach(x=>add(P,useLine(f,x)));
+    add(P,picker(f.pkm,(it,q)=>{ f.items.push({pos:it.pos,q:q,tooth:t,lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)+' × '+q); },{filter:it=>it.w!=='Имплант',title:'Кость, мембрана, пины, формирователь…'}));
+    add(m,P);
+  }
+
+  // на всю операцию
+  const W=h('div',{cls:'card'}), whole=f.items.filter(x=>!x.tooth);
+  add(W,h('div',{cls:'h2'},'На всю операцию'+(whole.length?' ('+whole.length+')':'')));
+  if(whole.some(x=>x.ord&&isImpl(x.pos))) add(W,h('div',{cls:'warn'},'Импланты из заказа нужно поставить на зуб: нажмите на зуб в формуле.'));
+  whole.forEach(x=>add(W,useLine(f,x)));
+  if(f.opOpen) add(W,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,tooth:'',lot:''}); saveF(); render(); toast('На всю операцию: '+shortName(it)+' × '+q); },{filter:it=>it.w!=='Имплант',title:'Расходник на всю операцию'}));
+  add(W,h('button',{cls:'btn sec',onclick:()=>{ f.opOpen=!f.opOpen; saveF(); render(); }},f.opOpen?'Скрыть выбор':'＋ На всю операцию'));
+  add(m,W);
+
+  const n=f.items.length;
+  add(m,h('button',{cls:'btn grn',disabled:!n||null,onclick:()=>{
     if(!f.pat) return toast('Укажите пациента',true);
     if(!isR('Врач')&&!f.doc) return toast('Выберите врача',true);
+    if(f.items.some(x=>!x.tooth&&isImpl(x.pos))) return toast('Имплант без зуба: поставьте его на зуб в формуле',true);
     const noLot=f.items.filter(x=>!x.lot).length;
     if(noLot&&!confirm('Без LOT: '+noLot+' поз. Всё равно списать? Координатор увидит «без LOT».')) return;
-    post({api:'use',d:f.d,doc:f.doc,pat:f.pat,items:f.items},()=>{ F.use={d:today(),doc:'',pat:'',items:[],pk:f.pk,from:false}; saveF(); });
-  }},'Списать'));
-  add(m,L);
-  add(m,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,tooth:'',lot:''}); saveF(); render(); toast('Добавлено в «Поставили»: '+shortName(it)+' × '+q+'. Впишите зуб и LOT выше.'); },{title:'Добавить ещё позицию'}));
+    const items=f.items.map(x=>({pos:x.pos,q:x.q,tooth:x.tooth||'',lot:x.lot,cap:isImpl(x.pos)?x.cap:''}));
+    post({api:'use',d:f.d,doc:f.doc,pat:f.pat,cm:f.cm,items:items},()=>{ F.use={d:today(),doc:'',pat:'',cm:'',items:[],pk:f.pk,pki:f.pki,pkm:f.pkm,from:false}; saveF(); });
+  }},n?'Списать операцию ('+n+' поз.)':'Списать операцию'));
   add(A,m);
 };
 
@@ -529,7 +592,8 @@ SCREENS.uses=function(A){
     const teeth=o.rows.map(u=>u.tooth).filter((t,i,a)=>t&&a.indexOf(t)===i);
     add(c,h('div',{cls:'row click',onclick:()=>go('op',o.k)},h('span',{cls:'dot '+(noLot?'org':(allChk?'grn':'blu'))}),
       h('div',{cls:'nm'},h('div',null,h('b',null,o.d+' · '+(o.pat||'—')),(isR('Врач')?'':' · '+o.doc)),
-        h('div',{cls:'sub'},'позиций: '+o.rows.length+(teeth.length?' · зубы: '+teeth.join(', '):'')+(noLot?' · ⚠ без LOT: '+noLot:'')+(allChk?' · проверено':''))),
+        h('div',{cls:'sub'},'позиций: '+o.rows.length+(teeth.length?' · зубы: '+teeth.join(', '):'')+(noLot?' · ⚠ без LOT: '+noLot:'')+(allChk?' · проверено':'')),
+        o.rows.some(u=>u.cm)?h('div',{cls:'sub'},'💬 '+o.rows.filter(u=>u.cm)[0].cm.slice(0,60)):null),
       h('div',{cls:'r'},'›')));
   });
   add(m,c); add(A,m);
@@ -540,8 +604,10 @@ SCREENS.op=function(A,k){
   if(!o){ add(m,h('div',{cls:'card'},'Операция не найдена. Обновите.')); add(A,m); return; }
   const c=h('div',{cls:'card'});
   add(c,h('div',{cls:'h2'},o.d+' · '+(o.pat||'—')),h('div',{cls:'sub'},o.doc));
-  o.rows.slice().sort((a,b)=>String(a.tooth).localeCompare(String(b.tooth),'ru',{numeric:true})).forEach(u=>add(c,h('div',{cls:'line'+(u.lot?'':' bad')},
-    h('div',{cls:'ttl'},(u.tooth?'зуб '+u.tooth+': ':'')+u.pos+' — '+u.q),
+  const cms=o.rows.map(u=>u.cm).filter((t,i,a)=>t&&a.indexOf(t)===i);
+  if(cms.length) add(c,h('div',{cls:'line',style:'background:#f6f8fb'},h('div',{cls:'sub'},'Комментарий'),cms.map(t=>h('div',{style:'white-space:pre-wrap'},t))));
+  o.rows.slice().sort((a,b)=>(Number(a.tooth)||999)-(Number(b.tooth)||999)).forEach(u=>add(c,h('div',{cls:'line'+(u.lot?'':' bad')},
+    h('div',{cls:'ttl'},(u.tooth?'зуб '+u.tooth+': ':'вся операция: ')+u.pos+' — '+u.q),
     u.cap?h('div',{cls:'sub',style:'color:#00796b'},'закрыли: '+u.cap.toLowerCase()+' (не списано)'):null,
     h('div',{cls:'sub'},(u.lot?'LOT '+u.lot:'⚠ без LOT')+(u.chk?' · ✓ проверено координатором':' · не проверено')+(u.who?' · внёс '+u.who:'')),
     u.cc?h('div',{cls:'warn'},'Координатор: '+u.cc):null)));
@@ -667,7 +733,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='6';
+const VER='7';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
