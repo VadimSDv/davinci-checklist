@@ -68,7 +68,7 @@ textarea{min-height:60px}
 .rp{margin-top:8px}.rph{color:#c62828;font-weight:700;font-size:16px;line-height:1.3}
 .rpo{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#fff;border:1px solid #cfd8c6;border-radius:10px;padding:6px 8px;margin-top:6px}.rpo.on{border-color:#43a047;background:#f3fbee}
 .rpn{flex:1;text-align:left;background:none;border:0;font:inherit;font-size:15px;color:#1c1c1e;cursor:pointer;padding:4px 0;line-height:1.3}.rpo.on .rpn{font-weight:600;color:#2e7d32}
-.rpg{margin-top:8px;color:#2e7d32;font-weight:700;font-size:15px;line-height:1.35}.rpo .qty b{color:#2e7d32}.rpc{font-size:13px;font-weight:600;color:#2e7d32}.rpc.warn2{color:#ef8a00}
+.rpg{margin-top:8px;color:#2e7d32;font-weight:700;font-size:15px;line-height:1.35}.rpo .qty b{color:#2e7d32}.rpn2{font-size:13px;line-height:1.4;background:#f6fbf2;border:1px solid #cfe8bf;border-radius:8px;padding:6px 8px;margin-top:6px}.rpc{font-size:13px;font-weight:600;color:#2e7d32}.rpc.warn2{color:#ef8a00}
 .sum{margin-top:10px;border-top:1px solid #e3e6ec;padding-top:8px}.sumh{font-weight:700;font-size:17px;margin:2px 0 6px}
 .st{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eef0f4;cursor:pointer}.st.cur .stn{outline:3px solid #ef8a00}
 .stn{flex:0 0 52px;height:52px;border-radius:12px;background:#1f6fe5;color:#fff;font-weight:700;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
@@ -493,7 +493,7 @@ function resvCalc(){
     const res=Math.min(x.need,free[pos]); free[pos]-=res;
     const rest=x.need-res, sent=['Передана в AMD','Подтверждено'].indexOf(x.r.st)>=0;
     out[x.r.r]={need:x.need,stock:stk(pos),res:res,before:by[pos].slice(),transit:sent?rest:0,dz:sent||x.r.st==='Привезли'?0:rest,sent:sent};
-    if(res>0) by[pos].push({pat:x.o.pat||'без фамилии',q:res,id:x.o.id});
+    if(res>0) by[pos].push({pat:x.o.pat||'без фамилии',q:res,id:x.o.id,no:x.r.no});
   });
   return out;
 }
@@ -514,6 +514,14 @@ function replInfo(o){ // какие строки — замены и чего
   });
   return map;
 }
+function replNote(o,r){
+  if(r.st==='Не хватает') return null;
+  const rep=replInfo(o), me=rep[r.r]; if(!me) return null;
+  const grp=o.rows.filter(x=>rep[x.r]&&rep[x.r].pos===me.pos&&['Отменена','Закрыта'].indexOf(x.st)<0);
+  const sn=p=>{ const it=BYPOS[p]; return it?[it.w,it.z,it.s].filter(Boolean).join(' '):p; };
+  return h('div',{cls:'rpn2'},h('span',{style:'color:#b26a00'},sn(me.pos)+(me.q?' — '+me.q+' шт':'')+': не было в наличии'),h('br'),
+    h('span',{style:'color:#2e7d32;font-weight:600'},'замена на: '+grp.map(x=>sn(x.pos)+' — '+x.q).join(', ')));
+}
 function amdFull(o,R){
   const rep=replInfo(o); if(!Object.keys(rep).length) return null;
   const qOf=r=>r.st==='Новая'?dzOf(o.id,r,R):(r.amd!=null?r.amd:r.q);
@@ -529,11 +537,11 @@ function amdFull(o,R){
 }
 function resvBox(o,r,R){
   const x=R[r.r]; if(!x) return null;
-  const u=(BYPOS[r.pos]||{}).u||'шт', bf=x.before.filter(b=>b.id!==o.id);
+  const u=(BYPOS[r.pos]||{}).u||'шт', bf=x.before;
   const box=h('div',{cls:'rv'});
   add(box,h('div',{cls:'rvl'},'Нужно: ',h('b',null,x.need),' · на складе: ',h('b',null,x.stock),
-    bf.length?[' · забронировано: ',h('b',null,bf.reduce((a,b)=>a+b.q,0)),' ('+bf.map(b=>b.pat+(b.q>1?' ×'+b.q:'')).join(', ')+')']:null,
-    ' · отложено под эту заявку: ',h('b',null,x.res)));
+    ' · забронировано предыдущими заявками: ',h('b',null,bf.reduce((a,b)=>a+b.q,0)),
+    bf.length?' ('+bf.map(b=>(b.id===o.id?noTxt(b.no):b.pat)+(b.q>1?' ×'+b.q:'')).join(', ')+')':null));
   if(r.st==='Новая'){
     const Z=F['z'+o.id]||(F['z'+o.id]={}); const v=dzOf(o.id,r,R);
     const set=n=>{ Z[r.r]=Math.max(0,n); saveF(); render(); };
@@ -608,8 +616,8 @@ SCREENS.ord=function(A,id){
     add(box,h('div',{style:'display:flex;gap:8px;align-items:flex-start'},
       sh&&['Закрыта','Отменена','Привезли'].indexOf(r.st)<0?(()=>{ const cb=h('input',{type:'checkbox',style:'width:22px;height:22px;margin:2px 0',checked:sh.pick.indexOf(r.r)>=0}); cb.onchange=()=>{ const i=sh.pick.indexOf(r.r); if(cb.checked&&i<0) sh.pick.push(r.r); if(!cb.checked&&i>=0) sh.pick.splice(i,1); saveF(); render(); }; return cb; })():null,
       h('div',{style:'flex:1'},isShort?h('div',{cls:'rph'},'Не хватает: '+r.pos+' — '+r.q+' '+((BYPOS[r.pos]||{}).u||'шт')):h('div',{cls:'ttl'+(r.st==='Отменена'||cancel?' strike':'')},(e&&e.pos||r.pos||[r.f,r.l,r.w,r.z,r.s].join(' '))+' — '+(e?e.q:r.q)),
-        h('div',{cls:'sub'},(r.no?noTxt(r.no)+' · ':'')+stockTxt(e&&e.pos||r.pos)+(r.cm?' · '+r.cm:'')),
-        r.cc?h('div',{cls:'warn'},'Координатор: '+(parseOffers(r.cc).length?prettyCC(r.cc):r.cc)):null),
+        h('div',{cls:'sub'},(r.no?noTxt(r.no)+' · ':'')+stockTxt(e&&e.pos||r.pos)+(r.cm&&!/^замена для /.test(r.cm)?' · '+r.cm:'')),
+        replNote(o,r)||(r.cc?h('div',{cls:'warn'},'Координатор: '+(parseOffers(r.cc).length?prettyCC(r.cc):r.cc)):null)),
       tag(r.st)));
     if(RV&&r.pos&&['Закрыта','Отменена'].indexOf(r.st)<0) add(box,resvBox(o,r,RV));
     if(sh&&sh.pick.indexOf(r.r)>=0) add(box,altPanel(sh,r));
@@ -1000,7 +1008,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='19';
+const VER='20';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
