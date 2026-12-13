@@ -474,6 +474,7 @@ SCREENS.orders=function(A){
 };
 
 // ===== бронь склада и дозаказ =====
+function noTxt(n){ return String(n||'').replace(/^[ЗZ3]-\s*/,'Заявка '); }
 function ymd(d){ const p=String(d||'').split('.'); return p.length===3?p[2]+p[1]+p[0]:'99999999'; }
 function resvCalc(){
   const out={}; if(!D||!D.orders) return out;
@@ -532,7 +533,7 @@ function resvBox(o,r,R){
   const box=h('div',{cls:'rv'});
   add(box,h('div',{cls:'rvl'},'Нужно: ',h('b',null,x.need),' · на складе: ',h('b',null,x.stock),
     bf.length?[' · забронировано: ',h('b',null,bf.reduce((a,b)=>a+b.q,0)),' ('+bf.map(b=>b.pat+(b.q>1?' ×'+b.q:'')).join(', ')+')']:null,
-    ' · бронь сюда: ',h('b',null,x.res)));
+    ' · отложено под эту заявку: ',h('b',null,x.res)));
   if(r.st==='Новая'){
     const Z=F['z'+o.id]||(F['z'+o.id]={}); const v=dzOf(o.id,r,R);
     const set=n=>{ Z[r.r]=Math.max(0,n); saveF(); render(); };
@@ -607,7 +608,7 @@ SCREENS.ord=function(A,id){
     add(box,h('div',{style:'display:flex;gap:8px;align-items:flex-start'},
       sh&&['Закрыта','Отменена','Привезли'].indexOf(r.st)<0?(()=>{ const cb=h('input',{type:'checkbox',style:'width:22px;height:22px;margin:2px 0',checked:sh.pick.indexOf(r.r)>=0}); cb.onchange=()=>{ const i=sh.pick.indexOf(r.r); if(cb.checked&&i<0) sh.pick.push(r.r); if(!cb.checked&&i>=0) sh.pick.splice(i,1); saveF(); render(); }; return cb; })():null,
       h('div',{style:'flex:1'},isShort?h('div',{cls:'rph'},'Не хватает: '+r.pos+' — '+r.q+' '+((BYPOS[r.pos]||{}).u||'шт')):h('div',{cls:'ttl'+(r.st==='Отменена'||cancel?' strike':'')},(e&&e.pos||r.pos||[r.f,r.l,r.w,r.z,r.s].join(' '))+' — '+(e?e.q:r.q)),
-        h('div',{cls:'sub'},(r.no?r.no+' · ':'')+stockTxt(e&&e.pos||r.pos)+(r.cm?' · '+r.cm:'')),
+        h('div',{cls:'sub'},(r.no?noTxt(r.no)+' · ':'')+stockTxt(e&&e.pos||r.pos)+(r.cm?' · '+r.cm:'')),
         r.cc?h('div',{cls:'warn'},'Координатор: '+(parseOffers(r.cc).length?prettyCC(r.cc):r.cc)):null),
       tag(r.st)));
     if(RV&&r.pos&&['Закрыта','Отменена'].indexOf(r.st)<0) add(box,resvBox(o,r,RV));
@@ -889,7 +890,7 @@ SCREENS.op=function(A,k){
 SCREENS.inc=function(A,arg){
   let f=F.inc||(F.inc={d:today(),firm:'',doc:'',items:[],pk:{},from:false});
   if(arg&&arg.fromOrder&&!arg.done){ arg.done=1; const o=findOrd(arg.fromOrder);
-    if(o) o.rows.filter(r=>['Отменена','Закрыта','Привезли'].indexOf(r.st)<0&&r.pos&&r.amd!==0).forEach(r=>{ if(!f.items.some(x=>x.zr===r.r)) f.items.push({pos:r.pos,q:r.amd!=null?r.amd:r.q,lot:'',e:'',zr:r.r,zl:r.no+' · '+(o.pat||'')}); });
+    if(o) o.rows.filter(r=>['Отменена','Закрыта','Привезли'].indexOf(r.st)<0&&r.pos&&r.amd!==0).forEach(r=>{ if(!f.items.some(x=>x.zr===r.r)) f.items.push({pos:r.pos,q:r.amd!=null?r.amd:r.q,lot:'',e:'',zr:r.r,zl:noTxt(r.no)+' · '+(o.pat||'')}); });
     saveF(); }
   add(A,head('Приход',true));
   const m=h('main'), c=h('div',{cls:'card'});
@@ -905,7 +906,7 @@ SCREENS.inc=function(A,arg){
   add(m,c);
   add(m,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,lot:'',e:''}); saveF(); render(); },{title:'Добавить позицию без заявки'}));
   const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Пришло ('+f.items.length+')'));
-  f.items.forEach((x,i)=>add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),x.zl?h('div',{cls:'sub'},'по заявке '+x.zl):null,
+  f.items.forEach((x,i)=>add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),x.zl?h('div',{cls:'sub'},x.zl):null,
     h('div',{cls:'two'},h('div',null,field('LOT',x,'lot')),h('div',null,field('Срок годности',x,'e',{type:'date'}))),scanBtn(x,true),
     h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'не пришло')))));
   add(L,h('button',{cls:'btn grn',disabled:!f.items.length||null,onclick:()=>{
@@ -999,7 +1000,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='18';
+const VER='19';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
