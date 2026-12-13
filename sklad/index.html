@@ -62,6 +62,7 @@ textarea{min-height:60px}
 .sframe{position:absolute;left:50%;top:50%;width:60vmin;height:60vmin;transform:translate(-50%,-50%);border:3px solid #4caf50;border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
 .smsg{color:#fff;text-align:center;padding:10px;font-size:15px}.sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:env(safe-area-inset-bottom)}
 .nolot{display:flex;align-items:center;gap:6px;font-size:12px;color:#6d5a00;margin-top:2px}.ex{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#ffd54f;color:#d32f2f;font-weight:900;font-size:13px;line-height:1}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:5px}.agrid .chip{padding:7px 4px;font-size:13px;text-align:center}
 .sum{margin-top:10px;border-top:1px solid #e3e6ec;padding-top:8px}.sumh{font-weight:700;font-size:17px;margin:2px 0 6px}
 .st{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eef0f4;cursor:pointer}.st.cur .stn{outline:3px solid #ef8a00}
 .stn{flex:0 0 52px;height:52px;border-radius:12px;background:#1f6fe5;color:#fff;font-weight:700;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
@@ -466,6 +467,25 @@ SCREENS.orders=function(A){
   add(A,m);
 };
 
+// ===== «не хватает»: варианты замены =====
+function shortMsg(sh,r){ const a=(sh.alt&&sh.alt[r.r])||[], n=((sh.note||{})[r.r]||'').trim(); return 'Нет в наличии.'+(a.length?' AMD предлагает: ['+a.join(' | ')+']':'')+(n?' '+n:''); }
+function prettyCC(cc){ return String(cc||'').replace(/ ?AMD предлагает: \[[^\]]*\]/g,' AMD предлагает варианты (ниже).').replace(/\s+/g,' ').trim(); }
+function parseOffers(cc){ const m=String(cc||'').match(/AMD предлагает: \[([^\]]*)\]/g); if(!m) return []; const last=m[m.length-1].replace(/^AMD предлагает: \[|\]$/g,''); return last.split(' | ').filter(p=>BYPOS[p]); }
+function altPanel(sh,r){
+  const it=BYPOS[r.pos]; const box=h('div',{cls:'zone zo',style:'margin-top:8px'});
+  if(!it){ add(box,h('div',{cls:'sub'},'Позиции нет в справочнике — напишите замену в комментарии.')); return box; }
+  sh.alt=sh.alt||{}; sh.asys=sh.asys||{}; const sel=sh.alt[r.r]||(sh.alt[r.r]=[]);
+  const pool=CAT.filter(x=>x.w===it.w&&x.pos!==r.pos), systems=SYS.filter(s=>pool.some(x=>x.sys===s));
+  let cs=sh.asys[r.r]; if(!cs||systems.indexOf(cs)<0) cs=sh.asys[r.r]=(systems.indexOf(it.sys)>=0?it.sys:systems[0]);
+  add(box,h('div',{cls:'h2',style:'margin:0 0 4px'},'Чем AMD может заменить ('+it.w.toLowerCase()+')'));
+  if(sel.length) add(box,h('div',{cls:'chips'},sel.map(p=>h('button',{cls:'chip on',onclick:()=>{ sel.splice(sel.indexOf(p),1); saveF(); render(); }},p+'  ✕'))));
+  if(systems.length>1) add(box,h('div',{cls:'chips'},systems.map(s=>h('button',{cls:'chip'+(s===cs?' on':''),style:s===cs?'background:#ef8a00;border-color:#ef8a00':'',onclick:()=>{ sh.asys[r.r]=s; saveF(); render(); }},sysName(s)))));
+  const list=pool.filter(x=>x.sys===cs).sort((a,b)=>a.o-b.o);
+  add(box,h('div',{cls:'chips agrid'},list.map(x=>{ const on=sel.indexOf(x.pos)>=0;
+    return h('button',{cls:'chip'+(on?' on':''),onclick:()=>{ if(on) sel.splice(sel.indexOf(x.pos),1); else sel.push(x.pos); saveF(); render(); }},[x.z,x.s].filter(Boolean).join(' ')||x.pos); })));
+  sh.note=sh.note||{}; const ni=h('input',{placeholder:'комментарий к этой позиции (необязательно)',value:sh.note[r.r]||''}); ni.oninput=()=>{ sh.note[r.r]=ni.value; saveF(); }; add(box,ni);
+  return box;
+}
 // ---------- Одна заявка ----------
 SCREENS.ord=function(A,id){
   const o=findOrd(id);
@@ -483,16 +503,27 @@ SCREENS.ord=function(A,id){
     const e=ed&&ed.rows[r.r], cancel=e&&e.cancel, chg=e&&(e.pos!==r.pos||e.q!==r.q);
     const box=h('div',{cls:'line'+(r.st==='Не хватает'?' bad':'')});
     add(box,h('div',{style:'display:flex;gap:8px;align-items:flex-start'},
-      sh&&['Закрыта','Отменена','Привезли'].indexOf(r.st)<0?(()=>{ const cb=h('input',{type:'checkbox',style:'width:22px;height:22px;margin:2px 0',checked:sh.pick.indexOf(r.r)>=0}); cb.onchange=()=>{ const i=sh.pick.indexOf(r.r); if(cb.checked&&i<0) sh.pick.push(r.r); if(!cb.checked&&i>=0) sh.pick.splice(i,1); saveF(); }; return cb; })():null,
+      sh&&['Закрыта','Отменена','Привезли'].indexOf(r.st)<0?(()=>{ const cb=h('input',{type:'checkbox',style:'width:22px;height:22px;margin:2px 0',checked:sh.pick.indexOf(r.r)>=0}); cb.onchange=()=>{ const i=sh.pick.indexOf(r.r); if(cb.checked&&i<0) sh.pick.push(r.r); if(!cb.checked&&i>=0) sh.pick.splice(i,1); saveF(); render(); }; return cb; })():null,
       h('div',{style:'flex:1'},h('div',{cls:'ttl'+(r.st==='Отменена'||cancel?' strike':'')},(e&&e.pos||r.pos||[r.f,r.l,r.w,r.z,r.s].join(' '))+' — '+(e?e.q:r.q)),
         h('div',{cls:'sub'},(r.no?r.no+' · ':'')+stockTxt(e&&e.pos||r.pos)+(r.cm?' · '+r.cm:'')),
-        r.cc?h('div',{cls:'warn'},'Координатор: '+r.cc):null),
+        r.cc?h('div',{cls:'warn'},'Координатор: '+(parseOffers(r.cc).length?prettyCC(r.cc):r.cc)):null),
       tag(r.st)));
+    if(sh&&sh.pick.indexOf(r.r)>=0) add(box,altPanel(sh,r));
+    const offers=r.st==='Не хватает'?parseOffers(r.cc):[];
+    if(offers.length&&canFix&&!sh){
+      const cur=e&&e.pos;
+      add(box,h('div',{cls:'zone zg',style:'margin-top:8px'},h('div',{cls:'sub'},'AMD предлагает — нажмите, чтобы взять:'),
+        h('div',{cls:'chips'},offers.map(pos=>h('button',{cls:'chip'+(cur===pos?' on':''),onclick:()=>{
+          let E=F['e'+id]; if(!E){ const rows={}; o.rows.forEach(rr=>{ if(isR('Директор')?['Закрыта','Отменена','Привезли'].indexOf(rr.st)<0:(rr.st==='Новая'||rr.st==='Не хватает')) rows[rr.r]={pos:rr.pos,q:rr.q,cm:rr.cm||''}; }); E=F['e'+id]={rows:rows,add:[],pk:{}}; }
+          if(E.rows[r.r]){ E.rows[r.r].pos=pos; E.rows[r.r].cancel=false; } saveF(); render(); toast('Замена выбрана. Нажмите «Отправить исправления» внизу.');
+        }},pos)))));
+    }
     if(e&&!cancel&&(isR('Директор')||r.st==='Новая'||r.st==='Не хватает')){
       add(box,h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(e,'q',1),
         h('button',{cls:'lnk',onclick:()=>{ ed.swapRow=r.r; saveF(); render(); }},'заменить'),
         h('button',{cls:'lnk red',onclick:()=>{ e.cancel=true; saveF(); render(); }},'убрать')));
       if(chg) add(box,h('div',{cls:'sub'},'было: '+r.pos+' — '+r.q));
+      if(e.cm===undefined) e.cm=r.cm||''; const ci=h('input',{placeholder:'ваш комментарий к позиции',value:e.cm}); ci.oninput=()=>{ e.cm=ci.value; saveF(); }; add(box,ci);
     } else if(cancel) add(box,h('button',{cls:'lnk',onclick:()=>{ e.cancel=false; saveF(); render(); }},'вернуть'));
     add(c,box);
   });
@@ -510,13 +541,13 @@ SCREENS.ord=function(A,id){
     add(m,h('div',{cls:'btns'},
       h('button',{cls:'btn sec',onclick:()=>{ delete F['e'+id]; saveF(); render(); }},'Отмена'),
       h('button',{cls:'btn',onclick:()=>{
-        const rows=o.rows.filter(r=>ed.rows[r.r]).map(r=>{ const e=ed.rows[r.r]; return {r:r.r,was:r.pos,pos:e.pos,q:e.q,cancel:!!e.cancel}; })
-          .filter(x=>x.cancel||x.pos!==x.was||x.q!==o.rows.filter(r=>r.r===x.r)[0].q);
+        const rows=o.rows.filter(r=>ed.rows[r.r]).map(r=>{ const e=ed.rows[r.r]; return {r:r.r,was:r.pos,pos:e.pos,q:e.q,cancel:!!e.cancel,cm:e.cm===undefined?(r.cm||''):e.cm}; })
+          .filter(x=>{ const r0=o.rows.filter(r=>r.r===x.r)[0]; return x.cancel||x.pos!==x.was||x.q!==r0.q||(x.cm||'')!==(r0.cm||''); });
         post({api:'orderFix',id:id,rows:rows,add:ed.add},()=>{ delete F['e'+id]; saveF(); });
       }},'Отправить исправления')));
   } else if(canFix&&isOpen(o)&&!sh){
     add(m,h('button',{cls:'btn'+(st==='Не хватает'?' red':' sec'),onclick:()=>{
-      const rows={}; o.rows.forEach(r=>{ if(isR('Директор')?['Закрыта','Отменена','Привезли'].indexOf(r.st)<0:(r.st==='Новая'||r.st==='Не хватает')) rows[r.r]={pos:r.pos,q:r.q}; });
+      const rows={}; o.rows.forEach(r=>{ if(isR('Директор')?['Закрыта','Отменена','Привезли'].indexOf(r.st)<0:(r.st==='Новая'||r.st==='Не хватает')) rows[r.r]={pos:r.pos,q:r.q,cm:r.cm||''}; });
       F['e'+id]={rows:rows,add:[],pk:{}}; saveF(); render();
     }},st==='Не хватает'?'✏️ Исправить заказ':'✏️ Изменить заказ'));
   }
@@ -524,10 +555,15 @@ SCREENS.ord=function(A,id){
   // --- координатор ---
   if(coord&&!ed){
     if(sh){
-      const cc=h('div',{cls:'card'}); add(cc,h('div',{cls:'h2'},'Чего не хватает?'),h('div',{cls:'sub'},'Отметьте галочками позиции выше и напишите, что предлагает AMD.'));
-      const ta=h('textarea',{placeholder:'например: Ø4.3×10 нет, есть Ø4.3×11.5'}); ta.value=sh.cm||''; ta.oninput=()=>{ sh.cm=ta.value; saveF(); }; add(cc,ta);
+      const cc=h('div',{cls:'card'}); add(cc,h('div',{cls:'h2'},'Чего не хватает?'),h('div',{cls:'sub'},'Отметьте галочками позиции выше. У каждой откроется выбор замены: нажмите всё, что предлагает AMD (можно несколько).'));
+      if(sh.pick.length){ add(cc,h('div',{cls:'sumh',style:'margin-top:8px'},'Врач получит:'));
+        o.rows.filter(r=>sh.pick.indexOf(r.r)>=0).forEach(r=>add(cc,h('div',{cls:'si o'},h('span',{cls:'sic'},'!'),h('div',null,h('div',{cls:'sit'},r.pos+' — '+r.q),h('div',{cls:'sub',style:'color:#5d4300'},'Нет в наличии.'+(((sh.note||{})[r.r]||'').trim()?' '+sh.note[r.r].trim():'')),((sh.alt||{})[r.r]||[]).length?h('div',{cls:'sub',style:'color:#2e7d32;font-weight:600'},'Варианты: '+sh.alt[r.r].join(' · ')):h('div',{cls:'sub'},'вариантов замены не выбрано'))))); }
+      add(cc,h('label',null,'Комментарий для врача (необязательно)'));
+      const ta=h('textarea',{placeholder:'например: привезут через неделю'}); ta.value=sh.cm||''; ta.oninput=()=>{ sh.cm=ta.value; saveF(); }; add(cc,ta);
       add(cc,h('div',{cls:'btns'},h('button',{cls:'btn sec',onclick:()=>{ delete F['s'+id]; saveF(); render(); }},'Отмена'),
-        h('button',{cls:'btn red',onclick:()=>{ if(!sh.pick.length) return toast('Отметьте позиции',true); post({api:'status',id:id,act:'short',rows:sh.pick,cm:sh.cm},()=>{ delete F['s'+id]; saveF(); }); }},'Отправить врачу')));
+        h('button',{cls:'btn red',onclick:()=>{ if(!sh.pick.length) return toast('Отметьте позиции',true);
+          const cms={}; o.rows.filter(r=>sh.pick.indexOf(r.r)>=0).forEach(r=>{ cms[r.r]=shortMsg(sh,r)+(sh.cm?' '+sh.cm.trim():''); });
+          post({api:'status',id:id,act:'short',rows:sh.pick,cm:sh.cm,cms:cms},()=>{ delete F['s'+id]; saveF(); }); }},'Отправить врачу')));
       add(m,cc);
     } else if(isOpen(o)){
       const cc=h('div',{cls:'card'}); add(cc,h('div',{cls:'sub'},'Текст для менеджера AMD'));
@@ -860,7 +896,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='11';
+const VER='14';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
