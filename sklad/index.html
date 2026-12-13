@@ -503,6 +503,27 @@ function amdText2(o,R){
   return 'Заявка клиники «Да Винчи»\n'+(o.doc?'Врач: '+o.doc+'\n':'')+(o.pat?'Пациент: '+o.pat+'\n':'')+(o.op?'Дата операции: '+o.op+'\n':'')+'\n'+
     live.map((r,i)=>(i+1)+'. '+r.pos+' — '+dzOf(o.id,r,R)+' '+((BYPOS[r.pos]||{}).u||'шт')).join('\n');
 }
+function replInfo(o){ // какие строки — замены и чего
+  const map={}; // r -> старое
+  o.rows.forEach(r=>{ if(['Отменена','Закрыта'].indexOf(r.st)>=0) return;
+    const lines=String(r.log||'').split('\n'); let old=null;
+    lines.forEach(l=>{ const m=l.match(/: (.+?) ×(\d+(?:[.,]\d+)?) → (.+?) ×(\d+(?:[.,]\d+)?)$/); if(m&&m[1]!==m[3]) old={pos:m[1],q:Number(m[2])}; });
+    if(!old&&/^замена для /.test(r.cm||'')) old={pos:r.cm.replace(/^замена для /,''),q:null};
+    if(old) map[r.r]=old;
+  });
+  return map;
+}
+function amdFull(o,R){
+  const rep=replInfo(o); if(!Object.keys(rep).length) return null;
+  const qOf=r=>r.st==='Новая'?dzOf(o.id,r,R):(r.amd!=null?r.amd:r.q);
+  const live=o.rows.filter(r=>r.pos&&['Отменена','Закрыта'].indexOf(r.st)<0&&qOf(r)>0);
+  const u=r=>((BYPOS[r.pos]||{}).u||'шт');
+  const groups={}; Object.keys(rep).forEach(k=>{ const r=o.rows.filter(x=>String(x.r)===k)[0]; if(!r||live.indexOf(r)<0) return; const g=rep[k].pos; (groups[g]=groups[g]||{q:rep[k].q,rows:[]}).rows.push(r); if(rep[k].q) groups[g].q=rep[k].q; });
+  let t='ИСПРАВЛЕННАЯ ЗАЯВКА (с заменой)\nКлиника «Да Винчи»\n'+(o.doc?'Врач: '+o.doc+'\n':'')+(o.pat?'Пациент: '+o.pat+'\n':'')+(o.op?'Дата операции: '+o.op+'\n':'');
+  Object.keys(groups).forEach(g=>{ const G=groups[g]; t+='\nЗамена: вместо '+g+(G.q?' — '+G.q+' шт':'')+' (нет в наличии) берём:\n'+G.rows.map(r=>' • '+r.pos+' — '+qOf(r)+' '+u(r)).join('\n')+'\n'; });
+  t+='\nПолный состав заявки:\n'+live.map((r,i)=>(i+1)+'. '+r.pos+' — '+qOf(r)+' '+u(r)+(rep[r.r]?' (замена)':(r.st==='Новая'?'':' (заказано ранее)'))).join('\n');
+  return t;
+}
 function resvBox(o,r,R){
   const x=R[r.r]; if(!x) return null;
   const u=(BYPOS[r.pos]||{}).u||'шт', bf=x.before.filter(b=>b.id!==o.id);
@@ -645,7 +666,7 @@ SCREENS.ord=function(A,id){
     } else if(isOpen(o)){
       const cc=h('div',{cls:'card'}); add(cc,h('div',{cls:'sub'},'Текст для менеджера AMD'));
       const RV2=resvCalc(), hasNew=o.rows.some(r=>r.st==='Новая');
-      const txt=hasNew?amdText2(o,RV2):amdText(o);
+      const full=amdFull(o,RV2), txt=full||(hasNew?amdText2(o,RV2):amdText(o));
       if(hasNew&&!txt) add(cc,h('div',{cls:'zone zg'},'Всё есть на складе, заказывать в AMD не нужно. Нажмите «Передал в AMD», и позиции станут «Подтверждено» (со склада).'));
       else add(cc,h('pre',null,txt));
       const cp=h('button',{cls:'btn',disabled:!txt||null,onclick:()=>{ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Скопировано'),()=>toast('Не удалось скопировать, выделите текст вручную',true)); }},'📋 Скопировать');
@@ -976,7 +997,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='16';
+const VER='17';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
