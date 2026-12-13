@@ -61,6 +61,18 @@ textarea{min-height:60px}
 .sbox{position:relative;flex:1;overflow:hidden;border-radius:14px;background:#111}.sbox video{width:100%;height:100%;object-fit:cover}
 .sframe{position:absolute;left:50%;top:50%;width:60vmin;height:60vmin;transform:translate(-50%,-50%);border:3px solid #4caf50;border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
 .smsg{color:#fff;text-align:center;padding:10px;font-size:15px}.sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:env(safe-area-inset-bottom)}
+.sum{margin-top:10px;border-top:1px solid #e3e6ec;padding-top:8px}.sumh{font-weight:700;font-size:17px;margin:2px 0 6px}
+.st{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eef0f4;cursor:pointer}.st.cur .stn{outline:3px solid #ef8a00}
+.stn{flex:0 0 52px;height:52px;border-radius:12px;background:#1f6fe5;color:#fff;font-weight:700;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.stn span{font-size:10px;font-weight:500;opacity:.85;margin-bottom:2px}.stn.all{background:#ef8a00;font-size:13px}
+.stb{flex:1;min-width:0}.si{display:flex;gap:8px;align-items:flex-start;border-radius:10px;padding:7px 9px;margin-bottom:5px}
+.si.g{background:#e6f7dc;border:1px solid #b5e09b}.si.o{background:#fff1dc;border:1px solid #f6c987}
+.sic{flex:0 0 22px;height:22px;border-radius:6px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#fff}
+.si.g .sic{background:#43a047}.si.o .sic{background:#ef8a00}
+.sit{font-weight:600;font-size:15px;line-height:1.3;word-break:break-word;white-space:normal}.sic2{font-size:13px;color:#2e7d32;font-weight:600}.sic2.bad{color:#c62828}
+.zone{border-radius:14px;padding:10px;margin-top:10px}.zone .card{background:transparent;padding:0;margin:0}.zone .line{background:#fff}
+.zg{background:#ecf9e3;border:1px solid #b5e09b}.zo{background:#fff4e3;border:1px solid #f6c987}
+.line .ttl{word-break:break-word;line-height:1.3}
 .warn{background:#fff4e5;border-radius:10px;padding:8px 10px;font-size:13px;color:#8a4b00;margin-top:6px}
 .bad{background:#fdecea;color:#b71c1c}
 .err{color:#c62828;font-size:13px}
@@ -584,10 +596,20 @@ SCREENS.use=function(A){
   }); add(grid,r); if(ri===1) add(grid,h('div',{cls:'jaw'})); });
   add(Z,grid);
   const used=[]; f.items.forEach(x=>{ if(x.tooth&&used.indexOf(String(x.tooth))<0) used.push(String(x.tooth)); });
-  used.sort((a,b)=>Number(a)-Number(b)).forEach(t=>{ const its=toothSum(f,t);
-    add(Z,h('div',{cls:'row click',onclick:()=>{ if(capMissing(f)) return; f.tooth=t; saveF(); render(); }},h('div',{cls:'nm'},h('b',null,t+': '),
-      its.map(x=>(isImpl(x.pos)?'имплант '+shortName(BYPOS[x.pos]):x.pos+(x.q>1?' ×'+x.q:''))+(x.cap?' ('+x.cap.toLowerCase()+')':'')).join(' + ')),h('div',{cls:'r'},'›')));
-  });
+  const wh=f.items.filter(x=>!x.tooth);
+  if(used.length||wh.length){
+    const sm=h('div',{cls:'sum'}); add(sm,h('div',{cls:'sumh'},'Состав операции'));
+    const ln=x=>h('div',{cls:'si '+(isImpl(x.pos)?'g':'o')},h('span',{cls:'sic'},isImpl(x.pos)?'И':'＋'),
+      h('div',null,h('div',{cls:'sit'},x.pos+(isImpl(x.pos)?'':' — '+x.q+' '+((BYPOS[x.pos]||{}).u||'шт'))),
+        x.cap?h('div',{cls:'sic2'},'закрыли: '+x.cap.toLowerCase()):(isImpl(x.pos)?h('div',{cls:'sic2 bad'},'⚠ не отмечено, чем закрыли'):null),
+        h('div',{cls:'sub'},x.lot?'LOT '+x.lot:'без LOT')));
+    used.sort((a,b)=>Number(a)-Number(b)).forEach(t=>{ const its=toothSum(f,t).slice().sort((a,b)=>isImpl(b.pos)-isImpl(a.pos));
+      add(sm,h('div',{cls:'st'+(String(f.tooth)===t?' cur':''),onclick:()=>{ if(capMissing(f)) return; f.tooth=t; saveF(); render(); const p=$('tpanel'); if(p) p.scrollIntoView({block:'start',behavior:'smooth'}); }},
+        h('div',{cls:'stn'},h('span',null,'зуб'),t),h('div',{cls:'stb'},its.map(ln))));
+    });
+    if(wh.length) add(sm,h('div',{cls:'st'},h('div',{cls:'stn all'},h('span',null,'вся'),'опер.'),h('div',{cls:'stb'},wh.map(ln))));
+    add(Z,sm);
+  }
   add(m,Z);
 
   // меню зуба
@@ -604,17 +626,17 @@ SCREENS.use=function(A){
         else x.tooth=t;
         saveF(); render(); }},x.pos+(x.q>1?' ×'+x.q:'')))));
     }
-    add(P,h('div',{cls:'h2',style:'margin-top:10px'},'Имплант'));
-    if(imp) add(P,useLine(f,imp));
-    else add(P,picker(f.pki,(it)=>{ f.items.push({pos:it.pos,q:1,tooth:t,lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)); },{noQty:true,filter:it=>it.w==='Имплант',title:'Выберите имплант (один на зуб)'}));
-    add(P,h('div',{cls:'h2',style:'margin-top:12px'},'Материалы на этот зуб'));
-    its.filter(x=>!isImpl(x.pos)).forEach(x=>add(P,useLine(f,x)));
-    add(P,picker(f.pkm,(it,q)=>{ f.items.push({pos:it.pos,q:q,tooth:t,lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)+' × '+q); },{filter:it=>it.w!=='Имплант',title:'Кость, мембрана, пины, формирователь…'}));
+    const ZI=h('div',{cls:'zone zg'}); add(P,ZI); add(ZI,h('div',{cls:'h2'},'🦷 Имплант'));
+    if(imp) add(ZI,useLine(f,imp));
+    else add(ZI,picker(f.pki,(it)=>{ f.items.push({pos:it.pos,q:1,tooth:t,lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)); },{noQty:true,filter:it=>it.w==='Имплант',title:'Выберите имплант (один на зуб)'}));
+    const ZM=h('div',{cls:'zone zo'}); add(P,ZM); add(ZM,h('div',{cls:'h2'},'＋ Материалы на этот зуб'));
+    its.filter(x=>!isImpl(x.pos)).forEach(x=>add(ZM,useLine(f,x)));
+    add(ZM,picker(f.pkm,(it,q)=>{ f.items.push({pos:it.pos,q:q,tooth:t,lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)+' × '+q); },{filter:it=>it.w!=='Имплант',title:'Кость, мембрана, пины, формирователь…'}));
     add(m,P);
   }
 
   // на всю операцию
-  const W=h('div',{cls:'card'}), whole=f.items.filter(x=>!x.tooth);
+  const W=h('div',{cls:'card zo'}), whole=f.items.filter(x=>!x.tooth);
   add(W,h('div',{cls:'h2'},'На всю операцию'+(whole.length?' ('+whole.length+')':'')));
   if(whole.some(x=>x.ord&&isImpl(x.pos))) add(W,h('div',{cls:'warn'},'Импланты из заказа нужно поставить на зуб: нажмите на зуб в формуле.'));
   whole.forEach(x=>add(W,useLine(f,x)));
@@ -827,7 +849,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='9';
+const VER='10';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
