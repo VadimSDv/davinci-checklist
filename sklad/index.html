@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f6fe5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Склад">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Склад имплантов</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.35 -apple-system,system-ui,Roboto,sans-serif;background:#f2f3f6;color:#1c1c1e;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:#1f6fe5;color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;display:flex;align-items:center;gap:10px}
+header h1{flex:1;margin:0;font-size:19px;font-weight:600}
+header .bk{background:#fff3;border:0;color:#fff;font-size:15px;padding:6px 12px;border-radius:14px}
+header .pill{background:#fff3;border-radius:12px;padding:3px 10px;font-size:12px}
+main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px)}
+.card{background:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.sub{font-size:12px;color:#888}
+.h2{font-weight:600;margin:2px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.tile{border-radius:18px;padding:14px;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;border:0;text-align:left;font:inherit;cursor:pointer}
+.tile .ic{font-size:26px}.tile .nm{font-size:16px;font-weight:600}.tile .vl{font-size:13px;opacity:.92;margin-top:2px}
+.t1{background:#1f6fe5}.t2{background:#0b8a3e}.t3{background:#7b4fd6}.t4{background:#e07a12}.t6{background:#00838f}.t7{background:#5d6d7e}.t8{background:#c2185b}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #eee}
+.row:first-child{border-top:0}.row .nm{flex:1;min-width:0}.row .r{font-size:13px;color:#666;white-space:nowrap}
+.click{cursor:pointer}
+.dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.red{background:#d32f2f}.org{background:#ef8a00}.grn{background:#2e9e4f}.gry{background:#bbb}.blu{background:#1f6fe5}.tea{background:#00897b}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;color:#fff;white-space:nowrap}
+.btn{display:block;width:100%;padding:13px;border:0;border-radius:12px;background:#1f6fe5;color:#fff;font-size:16px;margin-top:10px;font-family:inherit;cursor:pointer}
+.btn.sec{background:#e8ebf1;color:#1c1c1e}.btn.grn{background:#2e9e4f}.btn.red{background:#d32f2f}.btn.org{background:#ef8a00}
+.btn:disabled{opacity:.5}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btns .btn{margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{border:1px solid #ccd;background:#fff;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;color:#1c1c1e}
+.chip.on{background:#1f6fe5;color:#fff;border-color:#1f6fe5}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.opt{border:1px solid #d5dae3;background:#f8f9fb;border-radius:12px;padding:10px;font:inherit;text-align:left;cursor:pointer;color:#1c1c1e}
+.opt b{display:block;font-weight:600}.opt span{font-size:12px;color:#777}
+label{display:block;font-size:12px;color:#777;margin-top:8px}
+input,select,textarea{width:100%;font:16px inherit;font-family:inherit;padding:10px;border:1px solid #ccd;border-radius:10px;margin:4px 0;background:#fff;color:#1c1c1e}
+textarea{min-height:60px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.line{border:1px solid #e3e6ec;border-radius:12px;padding:10px;margin-top:8px}
+.line .ttl{font-weight:600}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:38px;height:38px;border-radius:10px;border:1px solid #ccd;background:#fff;font-size:20px;cursor:pointer}
+.qty input{width:64px;text-align:center}
+.lnk{color:#1f6fe5;background:none;border:0;font:inherit;padding:4px 0;cursor:pointer;white-space:nowrap}
+.lnk.red{color:#c62828;background:none}
+.warn{background:#fff4e5;border-radius:10px;padding:8px 10px;font-size:13px;color:#8a4b00;margin-top:6px}
+.bad{background:#fdecea;color:#b71c1c}
+.err{color:#c62828;font-size:13px}
+pre{white-space:pre-wrap;font:13px/1.4 ui-monospace,monospace;background:#f6f7f9;border-radius:10px;padding:10px;margin:6px 0}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);background:#1c1c1e;color:#fff;padding:13px 16px;border-radius:12px;z-index:50;display:none;font-size:15px}
+#toast.e{background:#c62828}
+#busy{position:fixed;inset:0;background:#0003;z-index:40;display:none;align-items:center;justify-content:center;color:#fff;font-size:17px}
+#upd{font-size:12px;color:#888;text-align:center;margin:4px 0 10px}
+.strike{text-decoration:line-through;color:#999}
+</style></head><body>
+<div id="app"></div><div id="toast"></div><div id="busy">Записываю…</div>
+<script>
+(function(){
+'use strict';
+const LS=window.localStorage;
+const SYS_ORDER=['Neodent Helix GM','Straumann BLT','Straumann BLX','Straumann TL','Кость, мембраны, прочее'];
+const SYS_NAME={'Straumann TL':'Straumann Tissue Level','Кость, мембраны, прочее':'Кость, мембраны, прочее'};
+const FIRMS=['ТОО iDent','ТОО Asian Medical Depo group','Другой поставщик'];
+const REASONS=['Пересчёт','Пропажа','Излишек','Подарок','Брак','Ошибка ввода'];
+const ST_CLS={'Новая':'blu','Передана в AMD':'org','Подтверждено':'tea','Не хватает':'red','Привезли':'grn','Закрыта':'gry','Отменена':'gry'};
+
+// ===== ключ из личной ссылки =====
+function parseKey(text){
+  text=String(text||''); const k={};
+  let m=text.match(/[#&?]k=([\w-]{16,})/); if(m) k.k=m[1];
+  m=text.match(/[#&?]u=([^&\s]+)/); if(m) k.u=decodeURIComponent(m[1]);
+  return k;
+}
+(function(){ if(location.hash.length<5) return; const k=parseKey(location.hash);
+  if(k.k&&k.u){ LS.setItem('skl_key',JSON.stringify(k)); LS.removeItem('skl_boot'); LS.removeItem('skl_data'); }
+  history.replaceState(null,'',location.pathname); })();
+function jget(n){ try{return JSON.parse(LS.getItem(n)||'null')}catch(e){return null} }
+let K=jget('skl_key'), B=jget('skl_boot'), D=jget('skl_data'), F=jget('skl_forms')||{};
+let CAT=[], BYPOS={}, SYS=[];
+function saveF(){ LS.setItem('skl_forms',JSON.stringify(F)); }
+function role(){ return B&&B.me.role; }
+function isR(){ return [].slice.call(arguments).indexOf(role())>=0; }
+
+function setCat(){
+  if(!B) return; CAT=B.cat.map(a=>({w:a[0],f:a[1],l:a[2],s:a[3],z:a[4],u:a[5],p:a[6],pos:a[7],sk:a[8],g:a[9],o:a[10],min:a[11],
+    sys:a[8]==='Кость, мембраны, прочее'?'Кость, мембраны, прочее':(a[1]+' '+a[2]).trim()}));
+  BYPOS={}; CAT.forEach(it=>BYPOS[it.pos]=it);
+  const seen={}; CAT.forEach(it=>seen[it.sys]=1);
+  SYS=SYS_ORDER.filter(s=>seen[s]).concat(Object.keys(seen).filter(s=>SYS_ORDER.indexOf(s)<0));
+}
+setCat();
+
+// ===== связь с таблицей =====
+let loading=false, lastErr='';
+function apiGet(api){ return fetch(K.u+'?api='+api+'&k='+encodeURIComponent(K.k)).then(r=>r.json()); }
+function load(){
+  if(!K||loading) return; loading=true; lastErr=''; render();
+  const p=B?Promise.resolve({ok:true}):apiGet('boot').then(j=>{ if(j.ok){B=j; LS.setItem('skl_boot',JSON.stringify(j)); setCat();} return j; });
+  p.then(j=>{ if(!j.ok) throw new Error(j.err); return apiGet('data'); })
+   .then(j=>{ if(!j.ok) throw new Error(j.err); D=j; LS.setItem('skl_data',JSON.stringify(j)); })
+   .catch(e=>{ lastErr=e.message||'нет связи'; })
+   .then(()=>{ loading=false; render(); });
+}
+function reloadCat(){ B=null; LS.removeItem('skl_boot'); load(); }
+function post(body,done){
+  $('busy').style.display='flex';
+  body.k=K.k;
+  fetch(K.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+   .then(r=>r.json()).then(j=>{
+     $('busy').style.display='none';
+     if(!j.ok){ toast(j.err||'Ошибка',true); return; }
+     D=j; LS.setItem('skl_data',JSON.stringify(j)); toast(j.msg||'Готово'); if(done) done(j); render();
+   }).catch(e=>{ $('busy').style.display='none'; toast('Нет связи с таблицей. Ничего не записано, попробуйте ещё раз.',true); });
+}
+let tt=null;
+function toast(t,bad){ const x=$('toast'); x.textContent=t; x.className=bad?'e':''; x.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>x.style.display='none',bad?6000:3000); }
+
+// ===== мелочи =====
+function $(id){return document.getElementById(id)}
+function h(t,a){ const e=document.createElement(t);
+  if(a) for(const k in a){ const v=a[k]; if(v==null||v===false) continue;
+    if(k==='cls') e.className=v; else if(k.slice(0,2)==='on') e[k]=v; else if(k==='value') e.value=v; else if(k==='checked') e.checked=!!v; else e.setAttribute(k,v===true?'':v); }
+  for(let i=2;i<arguments.length;i++) add(e,arguments[i]); return e; }
+function add(e){ for(let i=1;i<arguments.length;i++){ const c=arguments[i]; if(c==null||c===false) continue; if(Array.isArray(c)) c.forEach(x=>add(e,x)); else e.appendChild(typeof c==='object'?c:document.createTextNode(String(c))); } }
+function stk(pos){ return D&&D.stock?(D.stock[pos]||0):0; }
+function lotsOf(pos){ return (D&&D.lots&&D.lots[pos]||[]).filter(l=>l[2]>0); }
+function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function packNote(it){ return it&&it.p>1?' (в упак. '+it.p+')':''; }
+function stockTxt(pos){ const it=BYPOS[pos], n=stk(pos); return 'на складе: '+n+' '+(it?it.u:'шт')+packNote(it); }
+function tag(st){ return h('span',{cls:'tag '+(ST_CLS[st]||'gry')},st); }
+function sysName(s){ return SYS_NAME[s]||s; }
+function shortName(it){ return [it.w,it.z,it.s].filter(Boolean).join(' '); }
+
+// ===== навигация =====
+let S={sc:'home',arg:null}, NAV=[];
+function go(sc,arg){ NAV.push(S); S={sc:sc,arg:arg}; render(); window.scrollTo(0,0); }
+function back(){ S=NAV.pop()||{sc:'home'}; render(); window.scrollTo(0,0); }
+function home(){ NAV=[]; S={sc:'home'}; render(); window.scrollTo(0,0); }
+function head(title,isBack){
+  const hd=h('header');
+  if(isBack) add(hd,h('button',{cls:'bk',onclick:back},'←'));
+  add(hd,h('h1',null,title));
+  if(!isBack&&B) add(hd,h('span',{cls:'pill'},B.me.role));
+  return hd;
+}
+
+// ===== заказы: статусы =====
+function ordStatus(o){
+  const s=o.rows.map(r=>r.st);
+  if(s.indexOf('Не хватает')>=0) return 'Не хватает';
+  if(s.every(x=>x==='Отменена')) return 'Отменена';
+  if(s.every(x=>x==='Закрыта'||x==='Отменена')) return 'Закрыта';
+  for(const k of ['Новая','Передана в AMD','Подтверждено']) if(s.indexOf(k)>=0) return k;
+  return 'Привезли';
+}
+function isOpen(o){ const s=ordStatus(o); return s!=='Закрыта'&&s!=='Отменена'; }
+function findOrd(id){ return (D&&D.orders||[]).filter(o=>o.id===id)[0]; }
+function amdText(o){
+  const live=o.rows.filter(r=>r.st!=='Отменена');
+  return 'Заявка клиники «Да Винчи»\n'+(o.doc?'Врач: '+o.doc+'\n':'')+(o.pat?'Пациент: '+o.pat+'\n':'')+(o.op?'Дата операции: '+o.op+'\n':'')+'\n'+
+    live.map((r,i)=>(i+1)+'. '+(r.pos||[r.f,r.l,r.w,r.z,r.s].join(' '))+' — '+r.q+' '+((BYPOS[r.pos]||{}).u||'шт')).join('\n');
+}
+
+// ===== выбор позиции: система → деталь → поверхность/угол → размер =====
+function picker(st,onPick,opt){
+  opt=opt||{};
+  let items=CAT; if(opt.stockOnly) items=items.filter(it=>stk(it.pos)>0);
+  const systems=SYS.filter(s=>items.some(it=>it.sys===s));
+  const box=h('div',{cls:'card'});
+  if(!systems.length){ add(box,h('div',{cls:'sub'},opt.stockOnly?'На складе ничего нет':'Справочник пуст')); return box; }
+  if(!st.sys||systems.indexOf(st.sys)<0){ const rem=LS.getItem('skl_sys'); st.sys=systems.indexOf(rem)>=0?rem:systems[0]; }
+  add(box,h('div',{cls:'sub'},opt.title||'Добавить позицию'));
+  const chips=h('div',{cls:'chips'});
+  systems.forEach(s=>add(chips,h('button',{cls:'chip'+(s===st.sys?' on':''),onclick:()=>{ st.sys=s; st.w=st.s=null; st.q=''; LS.setItem('skl_sys',s); saveF(); render(); }},sysName(s))));
+  add(box,chips);
+  const inp=h('input',{placeholder:'🔍 поиск: размер, деталь…',value:st.q||''});
+  const list=h('div');
+  add(box,inp,list);
+  function draw(){
+    list.innerHTML='';
+    let c=items.filter(it=>it.sys===st.sys);
+    const q=(st.q||'').toLowerCase().replace(/,/g,'.').split(/\s+/).filter(Boolean);
+    if(q.length){
+      const hit=c.filter(it=>{ const t=it.pos.toLowerCase(); return q.every(w=>t.indexOf(w)>=0); }).slice(0,40);
+      add(list,h('div',{cls:'opts'},hit.map(it=>optBtn(it,true))));
+      if(!hit.length) add(list,h('div',{cls:'sub'},'Ничего не найдено'));
+      return;
+    }
+    const crumbs=h('div',{cls:'sub',style:'margin:6px 0'});
+    if(st.w){ add(crumbs,h('button',{cls:'lnk',onclick:()=>{ if(st.s!=null) st.s=null; else st.w=null; saveF(); draw(); }},'← '),st.w+(st.s!=null&&st.s!==''?' · '+st.s:'')); add(list,crumbs); }
+    if(!st.w){
+      const ws=[]; c.slice().sort((a,b)=>a.o-b.o).forEach(it=>{ if(ws.indexOf(it.w)<0) ws.push(it.w); });
+      add(list,h('div',{cls:'opts'},ws.map(w=>{ const n=c.filter(it=>it.w===w), have=n.reduce((a,it)=>a+stk(it.pos),0);
+        return h('button',{cls:'opt',onclick:()=>{ st.w=w; st.s=null; saveF(); draw(); }},h('b',null,w),h('span',null,n.length+' вар.'+(have>0?' · есть '+have:''))); })));
+      return;
+    }
+    c=c.filter(it=>it.w===st.w);
+    const ss=[]; c.forEach(it=>{ if(ss.indexOf(it.s)<0) ss.push(it.s); });
+    if(ss.length>1&&st.s==null){
+      add(list,h('div',{cls:'opts'},ss.map(s=>h('button',{cls:'opt',onclick:()=>{ st.s=s; saveF(); draw(); }},h('b',null,s||'—'),h('span',null,c.filter(it=>it.s===s).length+' вар.')))));
+      return;
+    }
+    if(ss.length>1) c=c.filter(it=>it.s===st.s);
+    add(list,h('div',{cls:'opts'},c.map(it=>optBtn(it,false))));
+  }
+  function optBtn(it,full){
+    const n=stk(it.pos);
+    return h('button',{cls:'opt',onclick:()=>onPick(it)},h('b',null,full?shortName(it):(it.z||it.w)),h('span',null,(full?'':(it.s?it.s+' · ':''))+'склад: '+n));
+  }
+  inp.oninput=()=>{ st.q=inp.value; saveF(); draw(); };
+  draw();
+  return box;
+}
+
+function qtyCtl(obj,key,min,onch){
+  const i=h('input',{type:'number',inputmode:'decimal',value:obj[key]});
+  i.oninput=()=>{ obj[key]=i.value===''?'':Number(i.value); saveF(); if(onch) onch(); };
+  return h('div',{cls:'qty'},
+    h('button',{onclick:()=>{ obj[key]=Math.max(min,(Number(obj[key])||0)-1); i.value=obj[key]; saveF(); if(onch) onch(); }},'−'), i,
+    h('button',{onclick:()=>{ obj[key]=(Number(obj[key])||0)+1; i.value=obj[key]; saveF(); if(onch) onch(); }},'+'));
+}
+function field(lbl,obj,key,attrs){
+  const a=Object.assign({value:obj[key]==null?'':obj[key]},attrs||{});
+  const i=h('input',a); i.oninput=()=>{ obj[key]=i.value; saveF(); };
+  return [h('label',null,lbl),i];
+}
+function selectF(lbl,obj,key,list,ph){
+  const s=h('select',null,h('option',{value:''},ph||'— выберите —'),list.map(v=>h('option',{value:v},v)));
+  s.value=obj[key]||''; s.onchange=()=>{ obj[key]=s.value; saveF(); };
+  return [h('label',null,lbl),s];
+}
+function lotCtl(ln,lots){
+  // LOT: выбор из партий на складе или вручную
+  if(lots.length&&!ln.lotManual){
+    const s=h('select',null,h('option',{value:''},'— LOT —'),lots.map(l=>h('option',{value:l[0]},(l[0]||'(без LOT)')+(l[1]?' · до '+l[1]:'')+' · ост. '+l[2])),h('option',{value:'__m'},'другой LOT (ввести)…'));
+    s.value=ln.lot||''; s.onchange=()=>{ if(s.value==='__m'){ ln.lotManual=true; ln.lot=''; saveF(); render(); } else { ln.lot=s.value; saveF(); } };
+    return [h('label',null,'LOT'),s];
+  }
+  return field('LOT (с наклейки)',ln,'lot',{placeholder:'например 0123456'});
+}
+
+// ===== экраны =====
+function render(){
+  const A=$('app'); A.innerHTML='';
+  if(!K){ add(A,head('Склад имплантов'),setup()); return; }
+  if(!B){ add(A,head('Склад имплантов'),h('main',null,h('div',{cls:'card'},loading?'Загружаю справочник…':h('div',null,h('div',{cls:'err'},lastErr||'Нет данных'),h('button',{cls:'btn',onclick:load},'↻ Повторить'),h('button',{cls:'btn sec',onclick:()=>go('set')},'Настройки ключа'))))); return; }
+  const fn=SCREENS[S.sc]||SCREENS.home; fn(A,S.arg);
+}
+
+const SCREENS={};
+
+SCREENS.home=function(A){
+  add(A,head('Склад имплантов'));
+  const m=h('main'), g=h('div',{cls:'grid'});
+  const orders=D&&D.orders||[];
+  const nNew=orders.filter(o=>ordStatus(o)==='Новая').length, nShort=orders.filter(o=>ordStatus(o)==='Не хватает').length;
+  const nOpen=orders.filter(isOpen).length;
+  const T=(cls,ic,nm,vl,sc)=>h('button',{cls:'tile '+cls,onclick:()=>go(sc)},h('div',{cls:'ic'},ic),h('div',null,h('div',{cls:'nm'},nm),vl?h('div',{cls:'vl'},vl):null));
+  if(isR('Врач','Директор')) add(g,T('t1','🛒','Заказать','система → деталь → размер','order'));
+  if(isR('Координатор','Директор')) add(g,T('t3','📥','Заявки',nNew?'новых: '+nNew:'открытых: '+nOpen,'orders'));
+  if(isR('Врач')) add(g,T('t3','📋','Мои заказы',nShort?'⚠ не хватает: '+nShort:'открытых: '+nOpen,'orders'));
+  if(isR('Врач','Ассистент','Директор')) add(g,T('t4','➖','Списать на операции','LOT с наклейки','use'));
+  if(isR('Координатор','Директор')) add(g,T('t2','🚚','Приход','по заявке или без','inc'));
+  if(isR('Координатор','Директор')) add(g,T('t7','↩️','Возврат в AMD','со склада','ret'));
+  if(isR('Координатор','Директор')) add(g,T('t8','🔁','Замена в AMD','отдали → получили','swap'));
+  if(isR('Врач','Координатор','Директор')) add(g,T('t6','📦','Остаток','поиск по складу','stock'));
+  add(g,T('t7','🗒','Журнал операций',isR('Врач')?'мои списания':'все списания','uses'));
+  if(isR('Директор')) add(g,T('t7','✏️','Корректировка','пересчёт, пропажа, подарок','adj'));
+  add(m,g);
+  if(D&&isR('Координатор','Директор')){
+    const c=h('div',{cls:'card'}); add(c,h('div',{cls:'sub'},'Требует внимания'));
+    const items=[];
+    if(nNew) items.push(['blu','Новых заявок: '+nNew,()=>go('orders')]);
+    if(nShort) items.push(['red','Ждут исправления врача: '+nShort,()=>go('orders')]);
+    const low=CAT.filter(it=>it.min>0&&stk(it.pos)<it.min).length; if(low) items.push(['org','Ниже минимума: '+low,()=>go('stock',{low:1})]);
+    const noLot=(D.uses||[]).filter(u=>!u.lot).length; if(noLot) items.push(['org','Списаний без LOT: '+noLot,()=>go('uses')]);
+    const neg=Object.keys(D.stock||{}).filter(p=>D.stock[p]<0).length; if(neg) items.push(['red','Минус на складе: '+neg+' поз.',()=>go('stock',{neg:1})]);
+    if(!items.length) items.push(['grn','Всё в порядке']);
+    items.forEach(it=>add(c,h('div',{cls:'row'+(it[2]?' click':''),onclick:it[2]||null},h('span',{cls:'dot '+it[0]}),h('div',{cls:'nm'},it[1]),it[2]?h('div',{cls:'r'},'›'):null)));
+    add(m,c);
+  }
+  add(m,h('div',{id:'upd'},loading?'Обновляю…':(D?'Обновлено '+new Date(D.time).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')+(lastErr?' · ошибка: '+lastErr:'')));
+  add(m,h('button',{cls:'btn sec',onclick:load},'↻ Обновить'));
+  add(m,h('div',{cls:'sub',style:'text-align:center;margin-top:14px'},B.me.name+' · ',h('a',{href:'#',onclick:e=>{e.preventDefault();go('set')}},'Настройки'),' · ',h('a',{href:'#',onclick:e=>{e.preventDefault();reloadCat()}},'Обновить справочник')));
+  add(A,m);
+};
+
+// ---------- Заказ врача ----------
+SCREENS.order=function(A){
+  const f=F.order||(F.order={doc:'',pat:'',op:'',cm:'',items:[],pk:{}});
+  add(A,head('Новый заказ',true));
+  const m=h('main'), c=h('div',{cls:'card'});
+  if(isR('Директор')) add(c,selectF('Врач',f,'doc',B.doctors));
+  add(c,h('div',{cls:'two'},h('div',null,field('Пациент (фамилия)',f,'pat')),h('div',null,field('Дата операции',f,'op',{type:'date'}))));
+  add(m,c);
+  add(m,picker(f.pk,it=>{ const ex=f.items.filter(x=>x.pos===it.pos)[0]; if(ex) ex.q=(Number(ex.q)||0)+1; else f.items.push({pos:it.pos,q:1,cm:''}); saveF(); toast('Добавлено: '+shortName(it)); render(); }));
+  const cart=h('div',{cls:'card'}); add(cart,h('div',{cls:'h2'},'Корзина ('+f.items.length+')'));
+  if(!f.items.length) add(cart,h('div',{cls:'sub'},'Выберите систему и детали выше'));
+  f.items.forEach((x,i)=>{
+    const it=BYPOS[x.pos];
+    add(cart,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},stockTxt(x.pos)),
+      h('div',{cls:'qty',style:'justify-content:space-between'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'убрать')),
+      field('Комментарий к позиции',x,'cm',{placeholder:'необязательно'})));
+  });
+  add(cart,h('label',null,'Комментарий к заказу'));
+  const ta=h('textarea',{placeholder:'например: нужен к пятнице'}); ta.value=f.cm||''; ta.oninput=()=>{ f.cm=ta.value; saveF(); }; add(cart,ta);
+  add(cart,h('button',{cls:'btn',disabled:!f.items.length||null,onclick:()=>{
+    if(isR('Директор')&&!f.doc) return toast('Выберите врача',true);
+    post({api:'order',doc:f.doc,pat:f.pat,op:f.op,cm:f.cm,items:f.items},()=>{ F.order={doc:'',pat:'',op:'',cm:'',items:[],pk:f.pk}; saveF(); NAV=[{sc:'home'}]; S={sc:'orders'}; });
+  }},'Отправить координатору'));
+  if(f.items.length) add(cart,h('button',{cls:'btn sec',onclick:()=>{ if(confirm('Очистить корзину?')){ f.items=[]; saveF(); render(); } }},'Очистить'));
+  add(m,cart); add(A,m);
+};
+
+// ---------- Список заявок ----------
+SCREENS.orders=function(A){
+  const f=F.ol||(F.ol={flt:'open'});
+  add(A,head(isR('Врач')?'Мои заказы':'Заявки',true));
+  const m=h('main');
+  const ch=h('div',{cls:'chips'});
+  [['open','Открытые'],['new','Новые'],['short','Не хватает'],['all','Все']].forEach(p=>add(ch,h('button',{cls:'chip'+(f.flt===p[0]?' on':''),onclick:()=>{ f.flt=p[0]; saveF(); render(); }},p[1])));
+  add(m,ch);
+  let list=(D&&D.orders||[]);
+  if(f.flt==='open') list=list.filter(isOpen);
+  if(f.flt==='new') list=list.filter(o=>ordStatus(o)==='Новая');
+  if(f.flt==='short') list=list.filter(o=>ordStatus(o)==='Не хватает');
+  const c=h('div',{cls:'card'});
+  if(!list.length) add(c,h('div',{cls:'sub'},'Нет заявок'));
+  list.forEach(o=>{ const st=ordStatus(o), n=o.rows.filter(r=>r.st!=='Отменена').length;
+    add(c,h('div',{cls:'row click',onclick:()=>go('ord',o.id)},h('div',{cls:'nm'},h('div',null,(o.pat||'без фамилии')+(o.op?' · опер. '+o.op:'')),h('div',{cls:'sub'},o.d+(isR('Врач')?'':' · '+(o.doc||'врач не указан'))+' · поз.: '+n)),tag(st),h('div',{cls:'r'},'›')));
+  });
+  add(m,c);
+  if(isR('Врач','Директор')) add(m,h('button',{cls:'btn',onclick:()=>go('order')},'＋ Новый заказ'));
+  add(A,m);
+};
+
+// ---------- Одна заявка ----------
+SCREENS.ord=function(A,id){
+  const o=findOrd(id);
+  add(A,head('Заявка',true));
+  const m=h('main');
+  if(!o){ add(m,h('div',{cls:'card'},'Заявка не найдена. Обновите.')); add(A,m); return; }
+  const st=ordStatus(o), coord=isR('Координатор','Директор');
+  const canFix=isR('Директор')||(isR('Врач')&&o.doc===B.me.name&&o.rows.some(r=>r.st==='Новая'||r.st==='Не хватает'));
+  const ed=F['e'+id]; // режим исправления
+  const sh=F['s'+id]; // режим «не хватает»
+  const c=h('div',{cls:'card'});
+  add(c,h('div',{style:'display:flex;justify-content:space-between;align-items:center'},h('div',{cls:'h2'},(o.pat||'без фамилии')),tag(st)));
+  add(c,h('div',{cls:'sub'},'Заявка от '+o.d+' · '+(o.doc||'врач не указан')+(o.op?' · операция '+o.op:'')));
+  o.rows.forEach(r=>{
+    const e=ed&&ed.rows[r.r], cancel=e&&e.cancel, chg=e&&(e.pos!==r.pos||e.q!==r.q);
+    const box=h('div',{cls:'line'+(r.st==='Не хватает'?' bad':'')});
+    add(box,h('div',{style:'display:flex;gap:8px;align-items:flex-start'},
+      sh&&['Закрыта','Отменена','Привезли'].indexOf(r.st)<0?(()=>{ const cb=h('input',{type:'checkbox',style:'width:22px;height:22px;margin:2px 0',checked:sh.pick.indexOf(r.r)>=0}); cb.onchange=()=>{ const i=sh.pick.indexOf(r.r); if(cb.checked&&i<0) sh.pick.push(r.r); if(!cb.checked&&i>=0) sh.pick.splice(i,1); saveF(); }; return cb; })():null,
+      h('div',{style:'flex:1'},h('div',{cls:'ttl'+(r.st==='Отменена'||cancel?' strike':'')},(e&&e.pos||r.pos||[r.f,r.l,r.w,r.z,r.s].join(' '))+' — '+(e?e.q:r.q)),
+        h('div',{cls:'sub'},(r.no?r.no+' · ':'')+stockTxt(e&&e.pos||r.pos)+(r.cm?' · '+r.cm:'')),
+        r.cc?h('div',{cls:'warn'},'Координатор: '+r.cc):null),
+      tag(r.st)));
+    if(e&&!cancel&&(isR('Директор')||r.st==='Новая'||r.st==='Не хватает')){
+      add(box,h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(e,'q',1),
+        h('button',{cls:'lnk',onclick:()=>{ ed.swapRow=r.r; saveF(); render(); }},'заменить'),
+        h('button',{cls:'lnk red',onclick:()=>{ e.cancel=true; saveF(); render(); }},'убрать')));
+      if(chg) add(box,h('div',{cls:'sub'},'было: '+r.pos+' — '+r.q));
+    } else if(cancel) add(box,h('button',{cls:'lnk',onclick:()=>{ e.cancel=false; saveF(); render(); }},'вернуть'));
+    add(c,box);
+  });
+  (ed&&ed.add||[]).forEach((x,i)=>add(c,h('div',{cls:'line'},h('div',{cls:'ttl'},'＋ '+x.pos),h('div',{cls:'qty',style:'justify-content:space-between'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ ed.add.splice(i,1); saveF(); render(); }},'убрать')))));
+  add(m,c);
+
+  // --- врач/директор исправляет ---
+  if(ed){
+    const pk=ed.pk||(ed.pk={});
+    add(m,picker(pk,it=>{
+      if(ed.swapRow){ ed.rows[ed.swapRow].pos=it.pos; ed.swapRow=null; }
+      else ed.add.push({pos:it.pos,q:1});
+      saveF(); render();
+    },{title:ed.swapRow?'Чем заменить выбранную позицию':'Добавить позицию в этот заказ'}));
+    add(m,h('div',{cls:'btns'},
+      h('button',{cls:'btn sec',onclick:()=>{ delete F['e'+id]; saveF(); render(); }},'Отмена'),
+      h('button',{cls:'btn',onclick:()=>{
+        const rows=o.rows.filter(r=>ed.rows[r.r]).map(r=>{ const e=ed.rows[r.r]; return {r:r.r,was:r.pos,pos:e.pos,q:e.q,cancel:!!e.cancel}; })
+          .filter(x=>x.cancel||x.pos!==x.was||x.q!==o.rows.filter(r=>r.r===x.r)[0].q);
+        post({api:'orderFix',id:id,rows:rows,add:ed.add},()=>{ delete F['e'+id]; saveF(); });
+      }},'Отправить исправления')));
+  } else if(canFix&&isOpen(o)&&!sh){
+    add(m,h('button',{cls:'btn'+(st==='Не хватает'?' red':' sec'),onclick:()=>{
+      const rows={}; o.rows.forEach(r=>{ if(isR('Директор')?['Закрыта','Отменена','Привезли'].indexOf(r.st)<0:(r.st==='Новая'||r.st==='Не хватает')) rows[r.r]={pos:r.pos,q:r.q}; });
+      F['e'+id]={rows:rows,add:[],pk:{}}; saveF(); render();
+    }},st==='Не хватает'?'✏️ Исправить заказ':'✏️ Изменить заказ'));
+  }
+
+  // --- координатор ---
+  if(coord&&!ed){
+    if(sh){
+      const cc=h('div',{cls:'card'}); add(cc,h('div',{cls:'h2'},'Чего не хватает?'),h('div',{cls:'sub'},'Отметьте галочками позиции выше и напишите, что предлагает AMD.'));
+      const ta=h('textarea',{placeholder:'например: Ø4.3×10 нет, есть Ø4.3×11.5'}); ta.value=sh.cm||''; ta.oninput=()=>{ sh.cm=ta.value; saveF(); }; add(cc,ta);
+      add(cc,h('div',{cls:'btns'},h('button',{cls:'btn sec',onclick:()=>{ delete F['s'+id]; saveF(); render(); }},'Отмена'),
+        h('button',{cls:'btn red',onclick:()=>{ if(!sh.pick.length) return toast('Отметьте позиции',true); post({api:'status',id:id,act:'short',rows:sh.pick,cm:sh.cm},()=>{ delete F['s'+id]; saveF(); }); }},'Отправить врачу')));
+      add(m,cc);
+    } else if(isOpen(o)){
+      const cc=h('div',{cls:'card'}); add(cc,h('div',{cls:'sub'},'Текст для менеджера AMD'));
+      const txt=amdText(o); add(cc,h('pre',null,txt));
+      const cp=h('button',{cls:'btn',onclick:()=>{ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Скопировано'),()=>toast('Не удалось скопировать, выделите текст вручную',true)); }},'📋 Скопировать');
+      add(cc,cp);
+      add(cc,h('div',{cls:'btns'},
+        h('button',{cls:'btn org',onclick:()=>post({api:'status',id:id,act:'sent'})},'Передал в AMD'),
+        h('button',{cls:'btn grn',onclick:()=>post({api:'status',id:id,act:'ok'})},'Подтверждено'),
+        h('button',{cls:'btn red',onclick:()=>{ F['s'+id]={pick:[],cm:''}; saveF(); render(); }},'Не хватает'),
+        h('button',{cls:'btn',onclick:()=>go('inc',{fromOrder:id})},'🚚 Приход')));
+      add(cc,h('div',{cls:'btns'},
+        h('button',{cls:'btn sec',onclick:()=>{ if(confirm('Закрыть заявку? Она уйдёт из открытых.')) post({api:'status',id:id,act:'close'}); }},'Закрыть'),
+        h('button',{cls:'btn sec',onclick:()=>{ if(confirm('Отменить всю заявку?')) post({api:'status',id:id,act:'cancel'}); }},'Отменить')));
+      add(m,cc);
+    }
+  }
+  const logs=o.rows.map(r=>r.log).filter(Boolean).join('\n').split('\n').filter((x,i,arr)=>arr.indexOf(x)===i).join('\n');
+  if(logs&&!isR('Ассистент')) add(m,h('div',{cls:'card'},h('div',{cls:'sub'},'История изменений'),h('pre',null,logs)));
+  add(A,m);
+};
+
+// ---------- Списание на операции ----------
+SCREENS.use=function(A){
+  const f=F.use||(F.use={d:today(),doc:'',pat:'',items:[],pk:{},from:false});
+  add(A,head('Списать на операции',true));
+  const m=h('main'), c=h('div',{cls:'card'});
+  add(c,h('div',{cls:'two'},h('div',null,field('Дата операции',f,'d',{type:'date'})),h('div',null,field('Пациент (фамилия)',f,'pat'))));
+  if(!isR('Врач')) add(c,selectF('Врач',f,'doc',B.doctors));
+  add(c,h('button',{cls:'btn sec',onclick:()=>{ f.from=!f.from; saveF(); render(); }},f.from?'Скрыть заказы':'📋 Взять из заказа'));
+  if(f.from){
+    const pat=(f.pat||'').toLowerCase();
+    const list=(D&&D.orders||[]).filter(isOpen).filter(o=>!pat||(o.pat||'').toLowerCase().indexOf(pat)>=0).slice(0,20);
+    if(!list.length) add(c,h('div',{cls:'sub',style:'margin-top:8px'},'Открытых заказов'+(pat?' на этого пациента':'')+' нет'));
+    list.forEach(o=>add(c,h('div',{cls:'row click',onclick:()=>{
+      f.pat=o.pat||f.pat; if(!isR('Врач')) f.doc=o.doc||f.doc;
+      o.rows.filter(r=>r.st!=='Отменена'&&r.pos).forEach(r=>{ if(!f.items.some(x=>x.pos===r.pos)) f.items.push({pos:r.pos,q:r.q,tooth:'',lot:''}); });
+      f.from=false; saveF(); render(); toast('Позиции заказа подставлены. Отметьте, что реально поставили, и впишите LOT.');
+    }},h('div',{cls:'nm'},(o.pat||'без фамилии')+(o.op?' · '+o.op:''),h('div',{cls:'sub'},o.doc+' · поз.: '+o.rows.length)),tag(ordStatus(o)))));
+  }
+  add(m,c);
+  const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Поставили ('+f.items.length+')'));
+  if(!f.items.length) add(L,h('div',{cls:'sub'},'Добавьте позиции или возьмите из заказа'));
+  f.items.forEach((x,i)=>{
+    add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},stockTxt(x.pos)),
+      h('div',{cls:'two'},h('div',null,field('Зуб (FDI)',x,'tooth',{inputmode:'numeric',placeholder:'например 36'})),h('div',null,lotCtl(x,lotsOf(x.pos)))),
+      h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'не ставили'))));
+  });
+  add(L,h('button',{cls:'btn',disabled:!f.items.length||null,onclick:()=>{
+    if(!f.pat) return toast('Укажите пациента',true);
+    if(!isR('Врач')&&!f.doc) return toast('Выберите врача',true);
+    const noLot=f.items.filter(x=>!x.lot).length;
+    if(noLot&&!confirm('Без LOT: '+noLot+' поз. Всё равно списать? Координатор увидит «без LOT».')) return;
+    post({api:'use',d:f.d,doc:f.doc,pat:f.pat,items:f.items},()=>{ F.use={d:today(),doc:'',pat:'',items:[],pk:f.pk,from:false}; saveF(); });
+  }},'Списать'));
+  add(m,L);
+  add(m,picker(f.pk,it=>{ f.items.push({pos:it.pos,q:1,tooth:'',lot:''}); saveF(); render(); },{title:'Добавить ещё позицию'}));
+  add(A,m);
+};
+
+// ---------- Остаток ----------
+SCREENS.stock=function(A,arg){
+  const f=F.st||(F.st={sys:'',q:'',mode:'have'});
+  if(arg&&arg.low) f.mode='low'; if(arg&&arg.neg) f.mode='neg';
+  add(A,head('Остаток на складе',true));
+  const m=h('main'), c=h('div',{cls:'card'});
+  const ch=h('div',{cls:'chips'});
+  [['','Все системы']].concat(SYS.map(s=>[s,sysName(s)])).forEach(p=>add(ch,h('button',{cls:'chip'+(f.sys===p[0]?' on':''),onclick:()=>{ f.sys=p[0]; saveF(); render(); }},p[1])));
+  add(c,ch);
+  const ch2=h('div',{cls:'chips'});
+  [['have','Есть на складе'],['all','Весь каталог'],['low','Ниже минимума'],['neg','Минус']].forEach(p=>add(ch2,h('button',{cls:'chip'+(f.mode===p[0]?' on':''),onclick:()=>{ f.mode=p[0]; saveF(); render(); }},p[1])));
+  add(c,ch2);
+  const inp=h('input',{placeholder:'🔍 поиск',value:f.q}); add(c,inp);
+  const list=h('div'); add(c,list);
+  function draw(){
+    list.innerHTML='';
+    const q=(f.q||'').toLowerCase().replace(/,/g,'.').split(/\s+/).filter(Boolean);
+    let rows=CAT.filter(it=>(!f.sys||it.sys===f.sys)&&q.every(w=>it.pos.toLowerCase().indexOf(w)>=0));
+    if(f.mode==='have') rows=rows.filter(it=>stk(it.pos)!==0);
+    if(f.mode==='low') rows=rows.filter(it=>it.min>0&&stk(it.pos)<it.min);
+    if(f.mode==='neg') rows=rows.filter(it=>stk(it.pos)<0);
+    if(!rows.length) add(list,h('div',{cls:'sub',style:'margin-top:8px'},'Ничего'));
+    rows.slice(0,200).forEach(it=>{ const n=stk(it.pos), lots=lotsOf(it.pos);
+      const cl=n<0?'red':(it.min>0&&n<it.min?'org':(n>0?'grn':'gry'));
+      add(list,h('div',{cls:'row'},h('span',{cls:'dot '+cl}),h('div',{cls:'nm'},it.pos,
+        lots.length?h('div',{cls:'sub'},lots.map(l=>(l[0]||'без LOT')+(l[1]?' до '+l[1]:'')+' ×'+l[2]).join(' · ')):null,
+        it.min?h('div',{cls:'sub'},'минимум '+it.min):null),h('div',{cls:'r'},n+' '+it.u+packNote(it))));
+    });
+    if(rows.length>200) add(list,h('div',{cls:'sub'},'Показаны первые 200, уточните поиск'));
+  }
+  inp.oninput=()=>{ f.q=inp.value; saveF(); draw(); };
+  draw(); add(m,c); add(A,m);
+};
+
+// ---------- Журнал операций ----------
+SCREENS.uses=function(A){
+  add(A,head('Журнал операций',true));
+  const m=h('main'), c=h('div',{cls:'card'});
+  const list=D&&D.uses||[];
+  if(!list.length) add(c,h('div',{cls:'sub'},'Списаний пока нет'));
+  list.forEach(u=>add(c,h('div',{cls:'row'},h('span',{cls:'dot '+(u.lot?(u.chk?'grn':'blu'):'org')}),
+    h('div',{cls:'nm'},u.pos+' — '+u.q,h('div',{cls:'sub'},u.d+' · '+(u.pat||'—')+(u.tooth?' · зуб '+u.tooth:'')+(isR('Врач')?'':' · '+u.doc)+' · '+(u.lot?'LOT '+u.lot:'⚠ без LOT')+(u.chk?' · проверено':'')),u.cc?h('div',{cls:'warn'},u.cc):null))));
+  add(m,c); add(A,m);
+};
+
+// ---------- Приход ----------
+SCREENS.inc=function(A,arg){
+  let f=F.inc||(F.inc={d:today(),firm:'',doc:'',items:[],pk:{},from:false});
+  if(arg&&arg.fromOrder&&!arg.done){ arg.done=1; const o=findOrd(arg.fromOrder);
+    if(o) o.rows.filter(r=>['Отменена','Закрыта','Привезли'].indexOf(r.st)<0&&r.pos).forEach(r=>{ if(!f.items.some(x=>x.zr===r.r)) f.items.push({pos:r.pos,q:r.q,lot:'',e:'',zr:r.r,zl:r.no+' · '+(o.pat||'')}); });
+    saveF(); }
+  add(A,head('Приход',true));
+  const m=h('main'), c=h('div',{cls:'card'});
+  add(c,h('div',{cls:'two'},h('div',null,field('Дата',f,'d',{type:'date'})),h('div',null,field('№ накладной',f,'doc'))));
+  add(c,selectF('Юрлицо',f,'firm',FIRMS));
+  add(c,h('button',{cls:'btn sec',onclick:()=>{ f.from=!f.from; saveF(); render(); }},f.from?'Скрыть заявки':'📋 По заявке'));
+  if(f.from){
+    const list=(D&&D.orders||[]).filter(o=>o.rows.some(r=>['Передана в AMD','Подтверждено','Новая','Не хватает'].indexOf(r.st)>=0)).slice(0,30);
+    if(!list.length) add(c,h('div',{cls:'sub'},'Нет заявок, ждущих прихода'));
+    list.forEach(o=>add(c,h('div',{cls:'row click',onclick:()=>{ f.from=false; saveF(); S.arg={fromOrder:o.id}; render(); }},
+      h('div',{cls:'nm'},(o.pat||'без фамилии')+(o.op?' · '+o.op:''),h('div',{cls:'sub'},o.doc+' · '+o.d)),tag(ordStatus(o)))));
+  }
+  add(m,c);
+  add(m,picker(f.pk,it=>{ f.items.push({pos:it.pos,q:1,lot:'',e:''}); saveF(); render(); },{title:'Добавить позицию без заявки'}));
+  const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Пришло ('+f.items.length+')'));
+  f.items.forEach((x,i)=>add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),x.zl?h('div',{cls:'sub'},'по заявке '+x.zl):null,
+    h('div',{cls:'two'},h('div',null,field('LOT',x,'lot')),h('div',null,field('Срок годности',x,'e',{type:'date'}))),
+    h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'не пришло')))));
+  add(L,h('button',{cls:'btn grn',disabled:!f.items.length||null,onclick:()=>{
+    if(!f.firm) return toast('Выберите юрлицо',true);
+    if(!f.doc&&!confirm('Без № накладной?')) return;
+    post({api:'income',d:f.d,firm:f.firm,doc:f.doc,items:f.items},()=>{ F.inc={d:today(),firm:f.firm,doc:'',items:[],pk:f.pk,from:false}; saveF(); });
+  }},'Записать приход'));
+  add(m,L); add(A,m);
+};
+
+// ---------- позиция со склада (для возврата и замены) ----------
+function stockLine(x,i,arr){
+  const lots=lotsOf(x.pos);
+  const s=h('select',null,h('option',{value:''},'— LOT —'),lots.map(l=>h('option',{value:l[0]},(l[0]||'(без LOT)')+(l[1]?' · до '+l[1]:'')+' · ост. '+l[2])));
+  s.value=x.lot; s.onchange=()=>{ x.lot=s.value; saveF(); };
+  return h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},stockTxt(x.pos)),h('label',null,'Партия (LOT)'),s,
+    h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ arr.splice(i,1); saveF(); render(); }},'убрать')));
+}
+
+// ---------- Возврат ----------
+SCREENS.ret=function(A){
+  const f=F.ret||(F.ret={d:today(),doc:'',cm:'',items:[],pk:{}});
+  add(A,head('Возврат в AMD',true));
+  const m=h('main'), c=h('div',{cls:'card'});
+  add(c,h('div',{cls:'two'},h('div',null,field('Дата',f,'d',{type:'date'})),h('div',null,field('№ документа',f,'doc'))));
+  add(c,field('Комментарий',f,'cm',{placeholder:'необязательно'}));
+  add(m,c);
+  add(m,picker(f.pk,it=>{ f.items.push({pos:it.pos,q:1,lot:(lotsOf(it.pos)[0]||[''])[0]}); saveF(); render(); },{stockOnly:true,title:'Что возвращаем (только то, что есть на складе)'}));
+  const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Возвращаем ('+f.items.length+')'));
+  f.items.forEach((x,i)=>add(L,stockLine(x,i,f.items)));
+  add(L,h('button',{cls:'btn',disabled:!f.items.length||null,onclick:()=>post({api:'ret',d:f.d,doc:f.doc,cm:f.cm,items:f.items},()=>{ F.ret={d:today(),doc:'',cm:'',items:[],pk:f.pk}; saveF(); })},'Записать возврат'));
+  add(m,L); add(A,m);
+};
+
+// ---------- Замена ----------
+SCREENS.swap=function(A){
+  const f=F.sw||(F.sw={d:today(),doc:'',firm:'',cm:'',give:[],get:[],pk1:{},pk2:{}});
+  add(A,head('Замена в AMD',true));
+  const m=h('main'), c=h('div',{cls:'card'});
+  add(c,h('div',{cls:'sub'},'Отдали одно, получили другое. Запишется в «Возврат» и «Приход» с типом «Замена» и одним № документа.'));
+  add(c,h('div',{cls:'two'},h('div',null,field('Дата',f,'d',{type:'date'})),h('div',null,field('№ документа замены',f,'doc'))));
+  add(c,selectF('Юрлицо',f,'firm',FIRMS));
+  add(c,field('Комментарий',f,'cm',{placeholder:'например: не подошёл размер'}));
+  add(m,c);
+  add(m,picker(f.pk1,it=>{ f.give.push({pos:it.pos,q:1,lot:(lotsOf(it.pos)[0]||[''])[0]}); saveF(); render(); },{stockOnly:true,title:'1. Отдаём в AMD (со склада)'}));
+  const L1=h('div',{cls:'card'}); add(L1,h('div',{cls:'h2'},'Отдаём ('+f.give.length+')')); f.give.forEach((x,i)=>add(L1,stockLine(x,i,f.give))); add(m,L1);
+  add(m,picker(f.pk2,it=>{ f.get.push({pos:it.pos,q:1,lot:'',e:''}); saveF(); render(); },{title:'2. Получаем взамен'}));
+  const L2=h('div',{cls:'card'}); add(L2,h('div',{cls:'h2'},'Получаем ('+f.get.length+')'));
+  f.get.forEach((x,i)=>add(L2,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),
+    h('div',{cls:'two'},h('div',null,field('LOT',x,'lot')),h('div',null,field('Срок годности',x,'e',{type:'date'}))),
+    h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.get.splice(i,1); saveF(); render(); }},'убрать')))));
+  add(L2,h('button',{cls:'btn',disabled:!(f.give.length&&f.get.length)||null,onclick:()=>{
+    if(!f.doc) return toast('Укажите № документа',true);
+    post({api:'swap',d:f.d,doc:f.doc,firm:f.firm,cm:f.cm,give:f.give,get:f.get},()=>{ F.sw={d:today(),doc:'',firm:f.firm,cm:'',give:[],get:[],pk1:f.pk1,pk2:f.pk2}; saveF(); });
+  }},'Записать замену'));
+  add(m,L2); add(A,m);
+};
+
+// ---------- Корректировка (директор) ----------
+SCREENS.adj=function(A){
+  const f=F.adj||(F.adj={d:today(),pos:'',lot:'',e:'',q:1,why:'',cm:'',pk:{}});
+  add(A,head('Корректировка остатка',true));
+  const m=h('main');
+  if(!f.pos) add(m,picker(f.pk,it=>{ f.pos=it.pos; saveF(); render(); },{title:'Какая позиция'}));
+  else {
+    const c=h('div',{cls:'card'});
+    add(c,h('div',{cls:'ttl',style:'font-weight:600'},f.pos),h('div',{cls:'sub'},stockTxt(f.pos)),h('button',{cls:'lnk',onclick:()=>{ f.pos=''; saveF(); render(); }},'выбрать другую'));
+    add(c,h('div',{cls:'two'},h('div',null,field('Дата',f,'d',{type:'date'})),h('div',null,selectF('Причина',f,'why',REASONS))));
+    add(c,h('div',{cls:'two'},h('div',null,lotCtl(f,lotsOf(f.pos))),h('div',null,field('Срок годности',f,'e',{type:'date'}))));
+    add(c,h('label',null,'Количество: плюс = нашли/добавили, минус = пропало/списали'),qtyCtl(f,'q',-999));
+    add(c,field('Комментарий',f,'cm'));
+    add(c,h('button',{cls:'btn',onclick:()=>{ if(!f.why) return toast('Укажите причину',true); if(!Number(f.q)) return toast('Количество не может быть 0',true);
+      post({api:'adjust',d:f.d,pos:f.pos,lot:f.lot,e:f.e,q:f.q,why:f.why,cm:f.cm},()=>{ F.adj={d:today(),pos:'',lot:'',e:'',q:1,why:'',cm:'',pk:f.pk}; saveF(); }); }},'Записать корректировку'));
+    add(m,c);
+  }
+  add(A,m);
+};
+
+// ---------- Ключ ----------
+function setup(){
+  const m=h('main'), c=h('div',{cls:'card'});
+  add(c,h('div',{cls:'h2'},'Вход по личной ссылке'),h('div',{cls:'sub'},'Откройте личную ссылку, которую дал директор, или вставьте её сюда.'));
+  const ta=h('textarea',{placeholder:'https://…/sklad/#k=…&u=…'}); add(c,ta);
+  const er=h('div',{cls:'err'}); add(c,er);
+  add(c,h('button',{cls:'btn',onclick:()=>{ const k=parseKey(ta.value); if(!k.k||!k.u){ er.textContent='В ссылке нет ключа. Скопируйте её целиком.'; return; }
+    K=k; LS.setItem('skl_key',JSON.stringify(k)); B=null; D=null; LS.removeItem('skl_boot'); LS.removeItem('skl_data'); home(); load(); }},'Войти'));
+  if(K) add(c,h('button',{cls:'btn sec',onclick:()=>{ if(!confirm('Выйти на этом устройстве?')) return; ['skl_key','skl_boot','skl_data','skl_forms'].forEach(x=>LS.removeItem(x)); K=B=D=null; F={}; home(); }},'Выйти (стереть ключ на этом устройстве)'));
+  add(m,c); return m;
+}
+SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
+render(); if(K) load();
+})();
+</script></body></html>
