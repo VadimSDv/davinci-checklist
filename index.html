@@ -15,7 +15,7 @@ h1{font-size:17px;margin:0 0 6px}.tabs{display:flex;gap:6px;overflow-x:auto}
 .b.ok.on{background:#dff5e1;border-color:#34a853}.b.bad.on{background:#fde8e6;border-color:#e0533d}.b.off{opacity:.25}
 .ex{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.s{border:1px solid #d0d3d9;background:#f7f8fa;border-radius:8px;padding:7px 10px;font-size:14px;color:#1c1c1e}
 .s.fx{background:#fff4d6;border-color:#e3b23c}.s.off{opacity:.45}.s.dl{background:#eef4ff;border-color:#8fb0ea}
-.over{font-size:13px;color:#c5221f;margin-top:6px}.dlp{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}.dlp .h{width:100%;font-size:12px;color:#666}.fixed{font-size:13px;color:#a07800;margin-top:6px}
+.cm{font-size:13px;color:#555;margin-top:6px;line-height:1.35;white-space:pre-wrap}.over{font-size:13px;color:#c5221f;margin-top:6px}.dlp{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}.dlp .h{width:100%;font-size:12px;color:#666}.fixed{font-size:13px;color:#a07800;margin-top:6px}
 .rm{margin-top:8px;display:none}.rm textarea{width:100%;min-height:60px;border:1px solid #ccc;border-radius:8px;padding:8px;font:inherit}
 .rm .acts{display:flex;gap:6px;margin-top:6px;align-items:center}.rm .send{background:#2f6fde;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px}
 .b:not(.on){filter:grayscale(1);opacity:.35}.it.un{box-shadow:inset 4px 0 0 #f0b400}#cnt{font-size:13px;font-weight:600;color:#a07800;margin-top:4px}#cnt.all{color:#34a853}
@@ -73,6 +73,7 @@ function card(it){
   var bb=el('button','b bad'+(it.m==='bad'?' on':''),'⚠️'); bb.onclick=function(){ if(it.m==='bad'){ toggleRm(it.row); } else { act(it,'bad'); openRm(it.row); } };
   r.appendChild(bo); r.appendChild(bb); c.appendChild(r);
   if(it.m==='bad'){
+    var cmb=el('div','cm'); cmb.id='cm'+it.row; (it.c||[]).forEach(function(x){ cmb.appendChild(el('div','', '💬 '+x)); }); c.appendChild(cmb);
     if(it.f) c.appendChild(el('div','fixed','🔧 Исправлено'));
     var ex=el('div','ex'), noFix = it.over && !BOSS;
     if(!it.f){
@@ -103,7 +104,7 @@ function remarkBox(it){
     if(!ta.value.trim() && !b64){ dn.textContent='Добавьте текст или фото'; return; }
     snd.disabled=true; dn.textContent='Отправляю…';
     post({api:'remark', t:T, z:S.z, row:it.row, text:ta.value, b64:b64})
-      .then(function(){ dn.textContent='✓ Отправлено'; ta.value=''; b64=null; th.style.display='none'; snd.disabled=false; })
+      .then(function(){ var line=(ta.value.trim()? ta.value.trim()+(b64?' 📷':'') : '📷 фото')+' (вы, сейчас)'; it.c=(it.c||[]).concat([line]); var cb=document.getElementById('cm'+it.row); if(cb) cb.appendChild(el('div','','💬 '+line)); dn.textContent='✓ Отправлено'; ta.value=''; b64=null; th.style.display='none'; snd.disabled=false; })
       .catch(function(e){ dn.textContent='Ошибка: '+e.message; snd.disabled=false; });
   };
   a.appendChild(pb); a.appendChild(th); a.appendChild(snd); a.appendChild(dn); a.appendChild(fi); w.appendChild(a);
@@ -145,7 +146,7 @@ function flush(){
     batch.forEach(function(o){ pend[o.row]--; });
     busy=false;
     if(Q.length){ flush(); return; }
-    S.week=ns.week; S.dlOpts=ns.dlOpts; ns.sections.forEach(function(s){ s.items.forEach(function(n){ var it=findIt(n.row); if(it && !pend[n.row] && (it.m!==n.m || it.f!==n.f || it.dl!==n.dl || it.over!==n.over || it.dc!==n.dc)){ it.m=n.m; it.f=n.f; it.dl=n.dl; it.over=n.over; it.dc=n.dc; var o=document.getElementById('r'+n.row); if(o) o.parentNode.replaceChild(card(it),o); } }); });
+    S.week=ns.week; S.dlOpts=ns.dlOpts; ns.sections.forEach(function(s){ s.items.forEach(function(n){ var it=findIt(n.row); if(it && !pend[n.row] && (it.m!==n.m || it.f!==n.f || it.dl!==n.dl || it.over!==n.over || it.dc!==n.dc || JSON.stringify(it.c||[])!==JSON.stringify(n.c||[]))){ it.m=n.m; it.f=n.f; it.dl=n.dl; it.over=n.over; it.dc=n.dc; it.c=n.c; var o=document.getElementById('r'+n.row); if(o) o.parentNode.replaceChild(card(it),o); } }); });
     if(ns.ask && ns.ask.length) renderAsk(ns.ask);
     st('✓ Все отметки сохранены в таблицу');
   }).catch(function(e){
