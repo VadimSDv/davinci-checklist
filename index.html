@@ -14,7 +14,8 @@ h1{font-size:17px;margin:0 0 6px}.tabs{display:flex;gap:6px;overflow-x:auto}
 .b{border:1.5px solid #d0d3d9;background:#fff;border-radius:9px;min-width:44px;height:40px;font-size:19px;padding:0 6px}
 .b.ok.on{background:#dff5e1;border-color:#34a853}.b.bad.on{background:#fde8e6;border-color:#e0533d}.b.off{opacity:.25}
 .ex{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.s{border:1px solid #d0d3d9;background:#f7f8fa;border-radius:8px;padding:7px 10px;font-size:14px;color:#1c1c1e}
-.s.fx{background:#fff4d6;border-color:#e3b23c}.fixed{font-size:13px;color:#a07800;margin-top:6px}
+.s.fx{background:#fff4d6;border-color:#e3b23c}.s.off{opacity:.45}.s.dl{background:#eef4ff;border-color:#8fb0ea}
+.over{font-size:13px;color:#c5221f;margin-top:6px}.dlp{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}.dlp .h{width:100%;font-size:12px;color:#666}.fixed{font-size:13px;color:#a07800;margin-top:6px}
 .rm{margin-top:8px;display:none}.rm textarea{width:100%;min-height:60px;border:1px solid #ccc;border-radius:8px;padding:8px;font:inherit}
 .rm .acts{display:flex;gap:6px;margin-top:6px;align-items:center}.rm .send{background:#2f6fde;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px}
 .b:not(.on){filter:grayscale(1);opacity:.35}.it.un{box-shadow:inset 4px 0 0 #f0b400}#cnt{font-size:13px;font-weight:600;color:#a07800;margin-top:4px}#cnt.all{color:#34a853}
@@ -73,11 +74,17 @@ function card(it){
   r.appendChild(bo); r.appendChild(bb); c.appendChild(r);
   if(it.m==='bad'){
     if(it.f) c.appendChild(el('div','fixed','🔧 Исправлено'));
-    var ex=el('div','ex');
-    if(!it.f){ var fx=el('button','s fx','🔧 Исправлено'); fx.onclick=function(){ act(it,'fix'); }; ex.appendChild(fx); }
+    var ex=el('div','ex'), noFix = it.over && !BOSS;
+    if(!it.f){
+      var fx=el('button','s fx'+(noFix?' off':''),'🔧 Исправлено'); fx.disabled=noFix; fx.onclick=function(){ if(!noFix) act(it,'fix'); }; ex.appendChild(fx);
+      var dt=el('button','s dl'+(it.dc?'':' off'),'📅 '+(it.dl?'до '+it.dl:'срок…')+(it.dc?' ▾':' 🔒'));
+      dt.onclick=function(){ if(it.dc) toggleDl(it.row); }; ex.appendChild(dt);
+    }
     if(BOSS){ var cl=el('button','s','↩ Очистить'); cl.onclick=function(){ act(it,'clr'); }; ex.appendChild(cl); }
     var ds=el('button','s','✏️ Описать / фото'); ds.onclick=function(){ toggleRm(it.row); }; ex.appendChild(ds);
     c.appendChild(ex);
+    if(!it.f && it.dc) c.appendChild(dlBox(it));
+    if(!it.f && noFix) c.appendChild(el('div','over','⛔ Срок прошёл: отметить «Исправлено» нельзя. Снять замечание может только директор.'));
     c.appendChild(remarkBox(it));
   }
   return c;
@@ -102,6 +109,13 @@ function remarkBox(it){
   a.appendChild(pb); a.appendChild(th); a.appendChild(snd); a.appendChild(dn); a.appendChild(fi); w.appendChild(a);
   return w;
 }
+function dlBox(it){
+  var w=el('div','dlp'); w.id='dl'+it.row; w.style.display='none';
+  w.appendChild(el('div','h', BOSS ? 'Новый срок исправления:' : 'Новый срок исправления. Изменить можно только один раз:'));
+  (S.dlOpts||[]).forEach(function(o){ var b=el('button','s',o.slice(0,5)); b.onclick=function(){ act(it,'dl',o); }; w.appendChild(b); });
+  return w;
+}
+function toggleDl(row){ var b=document.getElementById('dl'+row); if(b) b.style.display = b.style.display==='flex'?'none':'flex'; }
 function openRm(row){ setTimeout(function(){ var b=document.getElementById('rm'+row); if(b){ b.style.display='block'; } }, 0); }
 function toggleRm(row){ var b=document.getElementById('rm'+row); if(b) b.style.display = b.style.display==='block'?'none':'block'; }
 function shrink(file, cb){
@@ -109,16 +123,17 @@ function shrink(file, cb){
   rd.onload=function(){ img.onload=function(){ var k=Math.min(1, 1600/Math.max(img.width,img.height)); var cv=document.createElement('canvas'); cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); cb(cv.toDataURL('image/jpeg',0.8).split(',')[1]); }; img.src=rd.result; };
   rd.readAsDataURL(file);
 }
-function act(it, kind){
+function act(it, kind, d){
   if(kind==='ok'){ it.m='ok'; it.f=false; }
-  else if(kind==='bad'){ it.m='bad'; it.f=false; }
+  else if(kind==='bad'){ it.m='bad'; it.f=false; it.over=false; it.dc=true; it.dl=''; }
+  else if(kind==='dl'){ it.dl=d.slice(0,5); it.dc=BOSS; }
   else if(kind==='fix'){ it.f=true; }
   else if(kind==='clr'){ it.m=''; it.f=false; }
   var box=document.getElementById('rm'+it.row), keepOpen = box && box.style.display==='block';
   var old=document.getElementById('r'+it.row); old.parentNode.replaceChild(card(it),old);
   if(keepOpen && it.m==='bad') openRm(it.row);
   count();
-  Q.push({row: it.row, kind: kind}); pend[it.row]=(pend[it.row]||0)+1;
+  var op={row: it.row, kind: kind}; if(kind==='dl') op.d=d; Q.push(op); pend[it.row]=(pend[it.row]||0)+1;
   st('Сохраняю…'); clearTimeout(timer); timer=setTimeout(flush, 1200);
 }
 function flush(){
@@ -129,7 +144,7 @@ function flush(){
     batch.forEach(function(o){ pend[o.row]--; });
     busy=false;
     if(Q.length){ flush(); return; }
-    S.week=ns.week; ns.sections.forEach(function(s){ s.items.forEach(function(n){ var it=findIt(n.row); if(it && !pend[n.row] && (it.m!==n.m || it.f!==n.f)){ it.m=n.m; it.f=n.f; var o=document.getElementById('r'+n.row); if(o) o.parentNode.replaceChild(card(it),o); } }); });
+    S.week=ns.week; S.dlOpts=ns.dlOpts; ns.sections.forEach(function(s){ s.items.forEach(function(n){ var it=findIt(n.row); if(it && !pend[n.row] && (it.m!==n.m || it.f!==n.f || it.dl!==n.dl || it.over!==n.over || it.dc!==n.dc)){ it.m=n.m; it.f=n.f; it.dl=n.dl; it.over=n.over; it.dc=n.dc; var o=document.getElementById('r'+n.row); if(o) o.parentNode.replaceChild(card(it),o); } }); });
     if(ns.ask && ns.ask.length) renderAsk(ns.ask);
     st('✓ Все отметки сохранены в таблицу');
   }).catch(function(e){
