@@ -112,6 +112,7 @@ function remarkBox(it){
 function dlBox(it){
   var w=el('div','dlp'); w.id='dl'+it.row; w.style.display='none';
   w.appendChild(el('div','h', BOSS ? 'Новый срок исправления:' : 'Новый срок исправления. Изменить можно только один раз:'));
+  if(!(S.dlOpts||[]).length) w.appendChild(el('div','h','⚠️ Варианты срока не пришли: обновите скрипт в Apps Script и выпустите новую версию развёртывания.'));
   (S.dlOpts||[]).forEach(function(o){ var b=el('button','s',o.slice(0,5)); b.onclick=function(){ act(it,'dl',o); }; w.appendChild(b); });
   return w;
 }
