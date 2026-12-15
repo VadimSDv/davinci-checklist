@@ -121,7 +121,7 @@ function role(){ return B&&B.me.role; }
 function isR(){ return [].slice.call(arguments).indexOf(role())>=0; }
 
 function setCat(){
-  if(!B) return; CAT=B.cat.map(a=>({w:a[0],f:a[1],l:a[2],s:a[3],z:a[4],u:a[5],p:a[6],pos:a[7],sk:a[8],g:a[9],o:a[10],min:a[11],
+  if(!B) return; CAT=B.cat.map(a=>({w:a[0],f:a[1],l:a[2],s:a[3],z:a[4],u:a[5],p:a[6],pos:a[7],sk:a[8],g:a[9],o:a[10],min:a[11],ref:a[12]||'',gt:a[13]||'',
     sys:a[8]==='Кость, мембраны, прочее'?'Кость, мембраны, прочее':(a[1]+' '+a[2]).trim()}));
   BYPOS={}; CAT.forEach(it=>BYPOS[it.pos]=it);
   const seen={}; CAT.forEach(it=>seen[it.sys]=1);
@@ -288,10 +288,11 @@ function parseUDI(raw){
   let t=String(raw||'').replace(/^\]([A-Za-z]\d)/,'').replace(/^\x1d/,'').trim(), r={raw:raw};
   if(!t) return r;
   if(/^\(\d{2,4}\)/.test(t)){ // (01)…(17)…(10)…
-    t.replace(/\((\d{2,4})\)([^(]*)/g,(m,ai,v)=>{ v=v.trim(); if(ai==='01') r.gtin=v; if(ai==='10') r.lot=v; if(ai==='17') r.e=gs1Date(v); if(ai==='21') r.sn=v; return ''; });
+    t.replace(/\((\d{2,4})\)([^(]*)/g,(m,ai,v)=>{ v=v.trim(); if(ai==='01') r.gtin=v; if(ai==='10') r.lot=v; if(ai==='17') r.e=gs1Date(v); if(ai==='21') r.sn=v; if(ai==='240') r.ref=v; return ''; });
     return r;
   }
   if(t[0]==='+'){ // HIBC
+    if(t[1]!=='$'){ const pr=t.indexOf('/')>0?t.slice(1,t.indexOf('/')):t.slice(1,-1); if(pr.length>5) r.ref=pr.slice(4,-1); } // +LIC(4) артикул ед.
     let sec=t.indexOf('/')>0?t.slice(t.indexOf('/')+1):(t.slice(0,3)==='+$$'||t.slice(0,2)==='+$'?t.slice(1):'');
     if(sec){ sec=sec.slice(0,-1); // контрольный символ
       if(sec.slice(0,2)==='$$'){ let s=sec.slice(2);
@@ -316,7 +317,7 @@ function parseUDI(raw){
       if(FIX[a2]){ const v=t.substr(i+2,FIX[a2]); if(a2==='01') r.gtin=v; if(a2==='17') r.e=gs1Date(v); i+=2+FIX[a2]; continue; }
       let al=2; if(/^(24|25|31|32|33|34|35|36|39|41|42|70|71|72)/.test(a2)) al=3; if(/^(7|8)/.test(a2)&&!/^(70|71|72)/.test(a2)) al=4; if(/^(31|32|33|34|35|36)/.test(a2)) al=4;
       const ai=t.substr(i,al); let j=t.indexOf('\x1d',i+al); if(j<0) j=t.length;
-      const v=t.slice(i+al,j); if(ai==='10') r.lot=v; if(ai==='21') r.sn=v; i=j;
+      const v=t.slice(i+al,j); if(ai==='10') r.lot=v; if(ai==='21') r.sn=v; if(ai==='240') r.ref=v; i=j;
     }
     return r;
   }
@@ -359,15 +360,44 @@ function scanLabel(onRes){
     });
   }).catch(e=>{ msg.textContent=(e&&e.name==='NotAllowedError')?'Нет доступа к камере. Разрешите камеру для сайта или нажмите «Сфотографировать».':(e.message||'Камера недоступна — нажмите «Сфотографировать»'); });
 }
+// ===== штрихкод → имплант (по GTIN, а если в коде есть артикул — по REF) =====
+function normRef(x){ return String(x||'').toUpperCase().replace(/[^0-9A-Z]/g,''); }
+function gt14(x){ let d=String(x||'').replace(/\D/g,''); if(d.length<8||d.length>14) return ''; while(d.length<14) d='0'+d; return d; }
+function findImpl(r){
+  const imp=CAT.filter(it=>it.w==='Имплант'), g=gt14(r.gtin), rf=normRef(r.ref);
+  return (g&&imp.find(it=>it.gt===g))||(rf&&imp.find(it=>it.ref&&normRef(it.ref)===rf))||null;
+}
+function learnCode(pos,r){ // один раз: запомнить штрихкод за позицией (в таблице — только в пустую ячейку)
+  const g=gt14(r&&r.gtin), it=BYPOS[pos];
+  if(!g||!it||it.w!=='Имплант'||it.gt||CAT.some(x=>x.gt===g)) return;
+  if(!confirm('Запомнить штрихкод для:\n'+pos+'?\n\nСверьте размер с наклейкой. Дальше этот имплант будет определяться сам.')) return;
+  post({api:'learnCode',pos:pos,gtin:g},()=>{ it.gt=g; const a=(B.cat||[]).find(a=>a[7]===pos); if(a){ a[12]=a[12]||''; a[13]=g; LS.setItem('skl_boot',JSON.stringify(B)); } });
+}
 function scanBtn(ln,withE){
   return h('button',{cls:'btn sec',style:'margin-top:6px;padding:10px',onclick:()=>scanLabel(r=>{
-    if(!r.lot){ toast('Код прочитан, но LOT в нём не найден: '+String(r.raw).replace(/\x1d/g,' ').slice(0,60),true); return; }
+    const it=findImpl(r), notes=[]; let bad=false;
+    if(it&&it.pos!==ln.pos){
+      if(ln.zr||(ln.pos&&!isImpl(ln.pos))){ notes.push('на наклейке другой имплант: '+shortName(it)+' — проверьте'); bad=true; }
+      else { ln.pos=it.pos; notes.push('имплант: '+shortName(it)); }
+    }
+    if(!r.lot){ saveF(); render(); toast((notes.length?notes.join('; ')+'. ':'')+'LOT в коде не найден: '+String(r.raw).replace(/\x1d/g,' ').slice(0,60),true); return; }
     ln.lot=r.lot; const lots=lotsOf(ln.pos||''); ln.lotManual=!lots.some(l=>l[0]===r.lot);
     if(withE&&r.e) ln.e=r.e;
-    saveF(); render(); toast('LOT '+r.lot+(r.e?' · годен до '+r.e.split('-').reverse().join('.'):'')+(ln.lotManual&&lots.length?' — такой партии нет на складе, проверьте':''), ln.lotManual&&lots.length>0);
+    if(ln.lotManual&&lots.length){ notes.push('такой партии нет на складе, проверьте'); bad=true; }
+    saveF(); render(); toast('LOT '+r.lot+(r.e?' · годен до '+r.e.split('-').reverse().join('.'):'')+(notes.length?' · '+notes.join(' · '):''), bad);
+    if(!it&&isImpl(ln.pos)) learnCode(ln.pos,r);
   })},'📷 Сканировать наклейку');
 }
-
+// Сканировать сразу, без выбора размера: найдёт имплант сам; незнакомый код — выбрать один раз из списка
+function scanFirst(onFound,onUnknown){
+  return h('button',{cls:'btn',style:'margin:4px 0 8px;padding:11px',onclick:()=>scanLabel(r=>{
+    const it=findImpl(r);
+    if(it) onFound(it,r);
+    else if(r.gtin||r.ref){ onUnknown(r); toast('Этот имплант ещё не знаю. Выберите его размер в списке ниже, один раз: дальше будет определяться сам.',true); }
+    else toast('Код прочитан, но кода товара в нём нет: '+String(r.raw).replace(/\x1d/g,' ').slice(0,60),true);
+  })},'📷 Сканировать имплант (размер подставится сам)');
+}
+function pendNote(p,clear){ return p?h('div',{cls:'warn'},'Отсканировано: LOT '+(p.lot||'—')+'. Выберите имплант ниже, штрихкод запомнится. ',h('button',{cls:'lnk',onclick:clear},'отмена')):null; }
 function lotCtl(ln,lots){
   // LOT: выбор из партий на складе или вручную
   if(lots.length&&!ln.lotManual){
@@ -778,7 +808,12 @@ SCREENS.use=function(A){
     }
     const ZI=h('div',{cls:'zone zg'}); add(P,ZI); add(ZI,h('div',{cls:'h2'},'🦷 Имплант'));
     if(imp) add(ZI,useLine(f,imp));
-    else add(ZI,picker(f.pki,(it)=>{ f.items.push({pos:it.pos,q:1,tooth:t,lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)); },{noQty:true,filter:it=>it.w==='Имплант',title:'Выберите имплант (один на зуб)'}));
+    else {
+      add(ZI,scanFirst((it,r)=>{ f.pend=null; f.items.push({pos:it.pos,q:1,tooth:t,lot:r.lot||''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)+(r.lot?' · LOT '+r.lot:'')); },
+        r=>{ f.pend={gtin:r.gtin||'',ref:r.ref||'',lot:r.lot||''}; saveF(); render(); }),
+        pendNote(f.pend,()=>{ f.pend=null; saveF(); render(); }));
+      add(ZI,picker(f.pki,(it)=>{ const p=f.pend; f.pend=null; f.items.push({pos:it.pos,q:1,tooth:t,lot:p?p.lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)); if(p) learnCode(it.pos,p); },{noQty:true,filter:it=>it.w==='Имплант',title:'Или выберите имплант вручную (один на зуб)'}));
+    }
     const ZM=h('div',{cls:'zone zo'}); add(P,ZM); add(ZM,h('div',{cls:'h2'},'＋ Материалы на этот зуб'));
     its.filter(x=>!isImpl(x.pos)).forEach(x=>add(ZM,useLine(f,x)));
     add(ZM,picker(f.pkm,(it,q)=>{ f.items.push({pos:it.pos,q:q,tooth:t,lot:''}); saveF(); render(); toast('Зуб '+t+': '+shortName(it)+' × '+q); },{filter:it=>it.w!=='Имплант',title:'Кость, мембрана, пины, формирователь…'}));
@@ -912,7 +947,13 @@ SCREENS.inc=function(A,arg){
       h('div',{cls:'nm'},(o.pat||'без фамилии')+(o.op?' · '+o.op:''),h('div',{cls:'sub'},o.doc+' · '+o.d)),tag(ordStatus(o)))));
   }
   add(m,c);
-  add(m,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,lot:'',e:''}); saveF(); render(); },{title:'Добавить позицию без заявки'}));
+  add(m,h('div',{cls:'card'},scanFirst((it,r)=>{ f.pend=null;
+      const x=f.items.find(y=>y.pos===it.pos&&!y.lot)||f.items.find(y=>y.pos===it.pos&&y.lot===r.lot&&y.e===(r.e||''));
+      if(x&&x.lot){ x.q=(Number(x.q)||0)+1; } else if(x){ x.lot=r.lot||''; x.e=r.e||''; } else f.items.push({pos:it.pos,q:1,lot:r.lot||'',e:r.e||''});
+      saveF(); render(); toast(shortName(it)+(r.lot?' · LOT '+r.lot:'')); },
+    r=>{ f.pend={gtin:r.gtin||'',ref:r.ref||'',lot:r.lot||'',e:r.e||''}; saveF(); render(); }),
+    pendNote(f.pend,()=>{ f.pend=null; saveF(); render(); })));
+  add(m,picker(f.pk,(it,q)=>{ const p=f.pend&&it.w==='Имплант'?f.pend:null; if(p) f.pend=null; f.items.push({pos:it.pos,q:q,lot:p?p.lot:'',e:p?p.e:''}); saveF(); render(); if(p) learnCode(it.pos,p); },{title:'Добавить позицию без заявки'}));
   const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Пришло ('+f.items.length+')'));
   f.items.forEach((x,i)=>add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),x.zl?h('div',{cls:'sub'},x.zl):null,
     h('div',{cls:'two'},h('div',null,field('LOT',x,'lot')),h('div',null,field('Срок годности',x,'e',{type:'date'}))),scanBtn(x,true),
@@ -1008,7 +1049,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='20';
+const VER='21';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
