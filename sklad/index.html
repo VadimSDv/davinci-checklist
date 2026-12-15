@@ -958,7 +958,7 @@ SCREENS.inc=function(A,arg){
         h('button',{cls:'lnk',onclick:()=>{ cd.pos=''; cd.learn=!!(cd.gtin||cd.ref); saveF(); render(); }},'другой размер'));
     } else {
       add(K,h('div',{cls:'warn'},'Этот имплант ещё не знаю. Выберите размер один раз: дальше он будет определяться сам.'));
-      add(K,picker(f.pkc||(f.pkc={}),(x)=>{ cd.pos=x.pos; cd.learn=!!cd.gtin; saveF(); render(); },{noQty:true,filter:x=>x.w==='Имплант',title:'Какой это имплант'}));
+      add(K,picker(f.pkc||(f.pkc={}),(x)=>{ cd.pos=x.pos; cd.learn=!!cd.gtin; saveF(); render(); const k=$('cand'); if(k) k.scrollIntoView({block:'start',behavior:'smooth'}); },{noQty:true,filter:x=>x.w==='Имплант',title:'Какой это имплант'}));
     }
     add(K,h('div',{cls:'two'},h('div',null,field('LOT',cd,'lot')),h('div',null,field('Срок годности',cd,'e',{type:'date'}))));
     add(K,h('label',null,'Количество'),qtyCtl(cd,'q',1));
@@ -974,7 +974,7 @@ SCREENS.inc=function(A,arg){
     add(m,K);
   } else add(m,h('div',{cls:'card'},scanFirst((it,r)=>{ f.cand={pos:it.pos,lot:r.lot||'',e:r.e||'',q:1}; saveF(); render(); window.scrollTo(0,0); },
     r=>{ f.cand={pos:'',lot:r.lot||'',e:r.e||'',q:1,gtin:r.gtin||'',ref:r.ref||'',learn:true}; saveF(); render(); window.scrollTo(0,0); })));
-  add(m,picker(f.pk,(it,q)=>{ const p=f.pend&&it.w==='Имплант'?f.pend:null; if(p) f.pend=null; f.items.push({pos:it.pos,q:q,lot:p?p.lot:'',e:p?p.e:''}); saveF(); render(); if(p) learnCode(it.pos,p); },{title:'Добавить позицию без заявки'}));
+  if(!f.cand) add(m,picker(f.pk,(it,q)=>{ const p=f.pend&&it.w==='Имплант'?f.pend:null; if(p) f.pend=null; f.items.push({pos:it.pos,q:q,lot:p?p.lot:'',e:p?p.e:''}); saveF(); render(); if(p) learnCode(it.pos,p); },{title:'Добавить позицию без заявки'}));
   const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Пришло ('+f.items.length+')'));
   f.items.forEach((x,i)=>add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),x.zl?h('div',{cls:'sub'},x.zl):null,
     h('div',{cls:'two'},h('div',null,field('LOT',x,'lot')),h('div',null,field('Срок годности',x,'e',{type:'date'}))),scanBtn(x,true),
@@ -1070,7 +1070,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='22';
+const VER='23';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
