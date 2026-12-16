@@ -90,6 +90,29 @@ pre{white-space:pre-wrap;font:13px/1.4 ui-monospace,monospace;background:#f6f7f9
 #busy{position:fixed;inset:0;background:#0003;z-index:40;display:none;align-items:center;justify-content:center;color:#fff;font-size:17px}
 #upd{font-size:12px;color:#888;text-align:center;margin:4px 0 10px}
 .strike{text-decoration:line-through;color:#999}
+.t9{background:#b45309}.t10{background:#334155}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bigc{border:2px solid #dfe3ea;border-radius:16px;padding:14px;background:#fff;min-height:120px;text-align:left;font:inherit;color:#1c1c1e;cursor:pointer}
+.bigc.on{border-color:#1f6fe5;background:#eef4ff}.bigc .ic{font-size:28px}.bigc b{display:block;font-size:16px;margin:6px 0 3px}.bigc span{font-size:12px;color:#666}
+.chain{display:flex;align-items:center;gap:4px;margin:8px 0 2px;flex-wrap:wrap}
+.cs{font-size:12px;padding:4px 8px;border-radius:8px;background:#eef0f4;color:#666}
+.cs.d{background:#e6f7dc;color:#2e7d32;font-weight:600}.cs.n{background:#fff1dc;color:#b26a00;font-weight:600;border:1px solid #f6c987}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center}
+.nums div{background:#f4f6fa;border-radius:10px;padding:6px 2px}.nums b{display:block;font-size:18px}.nums span{font-size:11px;color:#777}
+.nums .z{background:#fff1dc}.nums .g{background:#e6f7dc}
+.cmp{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:14px;margin-top:6px}
+.cmp .tt{font-weight:700;border-top:1px solid #e3e6ec;padding-top:6px}
+.okc{color:#2e7d32;font-weight:600}.badc{color:#c62828;font-weight:600}
+.seg{display:flex;background:#e8ebf1;border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;text-align:center;padding:7px;border-radius:8px;font:inherit;font-size:14px;border:0;background:none;cursor:pointer;color:#1c1c1e}.seg .on{background:#fff;font-weight:600;box-shadow:0 1px 3px #0001}
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t th{font-weight:600;color:#777;font-size:11px;text-align:right;padding:4px 3px;border-bottom:1px solid #e3e6ec;vertical-align:bottom}
+table.t td{text-align:right;padding:6px 3px;border-bottom:1px solid #f0f1f4}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t tr.s td{font-weight:700;border-top:2px solid #e3e6ec}
+.ck{width:40px;height:38px;border-radius:10px;border:1px solid #ccd;background:#fff;color:#bbb;font-weight:700;font-size:16px;cursor:pointer;flex:0 0 40px}
+.ck.on{background:#2e9e4f;border-color:#2e9e4f;color:#fff}
+.uh{font-size:12px;color:#b45309;margin-top:4px}
 </style></head><body>
 <div id="app"></div><div id="toast"></div><div id="busy">Записываю…</div>
 <script>
@@ -121,7 +144,7 @@ function role(){ return B&&B.me.role; }
 function isR(){ return [].slice.call(arguments).indexOf(role())>=0; }
 
 function setCat(){
-  if(!B) return; CAT=B.cat.map(a=>({w:a[0],f:a[1],l:a[2],s:a[3],z:a[4],u:a[5],p:a[6],pos:a[7],sk:a[8],g:a[9],o:a[10],min:a[11],ref:a[12]||'',gt:a[13]||'',
+  if(!B) return; CAT=B.cat.map(a=>({w:a[0],f:a[1],l:a[2],s:a[3],z:a[4],u:a[5],p:a[6],pos:a[7],sk:a[8],g:a[9],o:a[10],min:a[11],ref:a[12]||'',gt:a[13]||'',pr:a[14]||0,
     sys:a[8]==='Кость, мембраны, прочее'?'Кость, мембраны, прочее':(a[1]+' '+a[2]).trim()}));
   BYPOS={}; CAT.forEach(it=>BYPOS[it.pos]=it);
   const seen={}; CAT.forEach(it=>seen[it.sys]=1);
@@ -429,13 +452,18 @@ SCREENS.home=function(A){
   if(isR('Координатор','Директор')) add(g,T('t3','📥','Заявки',nNew?'новых: '+nNew:'открытых: '+nOpen,'orders'));
   if(isR('Врач')) add(g,T('t3','📋','Мои заказы',nShort?'⚠ не хватает: '+nShort:'открытых: '+nOpen,'orders'));
   if(isR('Врач','Ассистент','Директор')) add(g,T('t4','➖','Списать на операции','LOT с наклейки','use'));
-  if(isR('Координатор','Директор')) add(g,T('t2','🚚','Приход','по заявке или без','inc'));
-  if(isR('Координатор','Директор')) add(g,T('t7','↩️','Возврат в AMD','со склада','ret'));
-  if(isR('Координатор','Директор')) add(g,T('t8','🔁','Замена в AMD','отдали → получили','swap'));
-  if(isR('Врач','Координатор','Директор')) add(g,T('t6','📦','Остаток','поиск по складу','stock'));
-  add(g,T('t7','🗒','Журнал операций',isR('Врач')?'мои списания':'все списания','uses'));
-  if(isR('Директор')) add(g,T('t7','✏️','Корректировка','пересчёт, пропажа, подарок','adj'));
+  const mgr=isR('Координатор','Директор'), U=D&&D.urgent||[], RV=D&&D.revs||[];
+  const uOpen=U.filter(u=>u.st!=='Закрыта').length;
+  if(mgr) add(g,T('t2','🚚','Приход','акт или срочная','inc'));
+  if(mgr) add(g,T('t9','⚡','Срочные поставки',uOpen?'не закрыто: '+uOpen:'всё закрыто','urg'));
+  if(mgr) add(g,T('t1','🧾','Ревизия и новый акт',RV[0]&&RV[0].st!=='Закрыта'?RV[0].st.toLowerCase():'раз в месяц','rev'));
+  if(isR('Директор')) add(g,T('t10','📊','Отчёт месяца','склад + срочные','rep'));
+  if(isR('Врач','Координатор','Директор')) add(g,T('t6','📦','Остаток','всего в клинике','stock'));
+  if(!mgr) add(g,T('t7','🗒','Журнал операций',isR('Врач')?'мои списания':'все списания','uses'));
+  if(isR('Координатор')) add(g,T('t10','📊','Отчёт месяца','склад + срочные','rep'));
   add(m,g);
+  if(mgr){ const lk=(t,sc)=>h('button',{cls:'lnk',style:'margin-right:14px',onclick:()=>go(sc)},t);
+    add(m,h('div',{cls:'card',style:'padding:8px 16px'},h('div',{cls:'sub'},'Ещё'),h('div',null,lk('🗒 Журнал','uses'),lk('🔁 Замена','swap'),lk('↩️ Возврат со склада','ret'),isR('Директор')?lk('✏️ Корректировка','adj'):null))); }
   if(D&&isR('Координатор','Директор')){
     const c=h('div',{cls:'card'}); add(c,h('div',{cls:'sub'},'Требует внимания'));
     const items=[];
@@ -444,6 +472,14 @@ SCREENS.home=function(A){
     const low=CAT.filter(it=>it.min>0&&stk(it.pos)<it.min).length; if(low) items.push(['org','Ниже минимума: '+low,()=>go('stock',{low:1})]);
     const noLot=(D.uses||[]).filter(u=>!u.lot).length; if(noLot) items.push(['org','Списаний без LOT: '+noLot,()=>go('uses')]);
     const neg=Object.keys(D.stock||{}).filter(p=>D.stock[p]<0).length; if(neg) items.push(['red','Минус на складе: '+neg+' поз.',()=>go('stock',{neg:1})]);
+    const now=new Date(), last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate();
+    const cnt=st=>U.filter(u=>u.st===st).length;
+    if(cnt('Открыта')) items.push([last<5?'red':'org','Срочные: вернуть или оставить остаток: '+cnt('Открыта')+(last<5?' (до конца месяца '+(last+1)+' дн.)':''),()=>go('urg')]);
+    if(cnt('Ждёт счёт')) items.push(['org','Срочные: ждём счёт: '+cnt('Ждёт счёт'),()=>go('urg')]);
+    if(cnt('Ждёт оплату')) items.push(['red','Срочные: ждут оплату: '+cnt('Ждёт оплату'),()=>go('urg')]);
+    if(cnt('Ждёт накладную')) items.push(['red','Оплачено, нет накладной: '+cnt('Ждёт накладную'),()=>go('urg')]);
+    const r0=RV[0]; if(r0&&r0.st!=='Закрыта') items.push([r0.st==='Ждёт оплату'?'red':'org','Склад, ревизия '+r0.d+': '+r0.st.toLowerCase(),()=>go('rev1',{id:r0.id})]);
+    if(r0&&r0.tot.diff) items.push(['red','Расхождение после ревизии '+r0.d+': '+r0.tot.diff+' шт',()=>go('rev1',{id:r0.id})]);
     if(!items.length) items.push(['grn','Всё в порядке']);
     items.forEach(it=>add(c,h('div',{cls:'row'+(it[2]?' click':''),onclick:it[2]||null},h('span',{cls:'dot '+it[0]}),h('div',{cls:'nm'},it[1]),it[2]?h('div',{cls:'r'},'›'):null)));
     add(m,c);
@@ -735,7 +771,7 @@ function useLine(f,x,opt){
   opt=opt||{};
   const i=f.items.indexOf(x);
   return h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},stockTxt(x.pos)),
-    lotCtl(x,lotsOf(x.pos)),
+    lotCtl(x,lotsOf(x.pos)),urgHint(x.pos,x.lot),
     isImpl(x.pos)&&x.tooth?h('div',null,h('label',null,'Чем закрыли — обязательно (отметка, со склада не списывается)'),
       h('div',{cls:'chips'},CAPS.map(cp=>h('button',{cls:'chip'+(x.cap===cp?' on':''),onclick:()=>{ x.cap=x.cap===cp?'':cp; saveF(); render(); }},cp)))):null,
     h('div',{style:'display:flex;align-items:center;justify-content:space-between;margin-top:6px'},
@@ -936,9 +972,16 @@ SCREENS.inc=function(A,arg){
     if(o) o.rows.filter(r=>['Отменена','Закрыта','Привезли'].indexOf(r.st)<0&&r.pos&&r.amd!==0).forEach(r=>{ if(!f.items.some(x=>x.zr===r.r)) f.items.push({pos:r.pos,q:r.amd!=null?r.amd:r.q,lot:'',e:'',zr:r.r,zl:noTxt(r.no)+' · '+(o.pat||'')}); });
     saveF(); }
   add(A,head('Приход',true));
-  const m=h('main'), c=h('div',{cls:'card'});
-  add(c,h('div',{cls:'two'},h('div',null,field('Дата',f,'d',{type:'date'})),h('div',null,field('№ накладной',f,'doc'))));
-  add(c,selectF('Юрлицо',f,'firm',FIRMS));
+  const m=h('main');
+  const W=h('div',{cls:'card'}); add(W,h('div',{cls:'h2'},'Что пришло?'));
+  const bc=(br,ic,nm,tx)=>h('button',{cls:'bigc'+(f.br===br?' on':''),onclick:()=>{ f.br=br; if(br==='Срочно'&&!f.dt) f.dt='Расходный ордер'; saveF(); render(); }},h('div',{cls:'ic'},ic),h('b',null,nm),h('span',null,tx));
+  add(W,h('div',{cls:'big2'},bc('Склад','🧾','Акт на склад','акт приёма-передачи ценностей · склад под отчёт'),bc('Срочно','⚡','Срочная поставка','расходный ордер или акт демо · свой счёт')));
+  add(m,W);
+  if(!f.br){ add(m,h('div',{cls:'sub',style:'text-align:center'},'Новый акт после ревизии вносится в «Ревизия и новый акт»')); add(A,m); return; }
+  const c=h('div',{cls:'card'});
+  if(f.br==='Срочно') add(c,h('label',null,'Документ'),h('div',{cls:'chips'},['Расходный ордер','Акт демо'].map(t=>h('button',{cls:'chip'+(f.dt===t?' on':''),onclick:()=>{ f.dt=t; saveF(); render(); }},t))));
+  add(c,h('div',{cls:'two'},h('div',null,field('Дата',f,'d',{type:'date'})),h('div',null,field(f.br==='Срочно'?'№ документа (УТ-…)':'№ акта',f,'doc'))));
+  add(c,h('label',null,'Юрлицо'),h('div',{cls:'chips'},FIRMS.slice(0,2).map(t=>h('button',{cls:'chip'+(f.firm===t?' on':''),onclick:()=>{ f.firm=t; saveF(); render(); }},t.replace('ТОО ','')))));
   add(c,h('button',{cls:'btn sec',onclick:()=>{ f.from=!f.from; saveF(); render(); }},f.from?'Скрыть заявки':'📋 По заявке'));
   if(f.from){
     const list=(D&&D.orders||[]).filter(o=>o.rows.some(r=>['Передана в AMD','Подтверждено','Новая','Не хватает'].indexOf(r.st)>=0)).slice(0,30);
@@ -981,9 +1024,11 @@ SCREENS.inc=function(A,arg){
     h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'не пришло')))));
   add(L,h('button',{cls:'btn grn',disabled:!f.items.length||null,onclick:()=>{
     if(!f.firm) return toast('Выберите юрлицо',true);
-    if(!f.doc&&!confirm('Без № накладной?')) return;
-    post({api:'income',d:f.d,firm:f.firm,doc:f.doc,items:f.items},()=>{ F.inc={d:today(),firm:f.firm,doc:'',items:[],pk:f.pk,from:false}; saveF(); });
-  }},'Записать приход'));
+    if(f.br==='Срочно'&&!f.doc) return toast('Впишите № документа: по нему поставка потом закрывается',true);
+    if(!f.doc&&!confirm('Без № акта?')) return;
+    post({api:'income',d:f.d,firm:f.firm,doc:f.doc,br:f.br,dt:f.br==='Срочно'?f.dt:'Акт приёма-передачи',items:f.items},()=>{ F.inc={d:today(),firm:f.firm,doc:'',items:[],pk:f.pk,from:false}; saveF(); });
+  }},f.br==='Срочно'?'Записать срочную поставку':'Записать приход на склад'));
+  add(L,h('div',{cls:'sub',style:'text-align:center;margin-top:6px'},f.br==='Срочно'?'Товар попадёт в «Срочные поставки», на склад под отчёт не идёт':'Товар попадёт на склад под отчёт'));
   add(m,L); add(A,m);
 };
 
@@ -1055,6 +1100,264 @@ SCREENS.adj=function(A){
   add(A,m);
 };
 
+// ===================== Учёт по схеме AMD: срочные поставки, ревизия, новый акт, отчёт =====================
+const PH={}; // фото документов: только в памяти (в localStorage не кладём — тяжёлые)
+function money(n){ return Math.round(Number(n)||0).toLocaleString('ru-RU'); }
+function prOf(pos){ return (BYPOS[pos]||{}).pr||0; }
+function sn(pos){ const it=BYPOS[pos]; return it?[it.sys==='Кость, мембраны, прочее'?'':it.l,it.w==='Имплант'?'':it.w,it.z].filter(Boolean).join(' '):pos; }
+function fnum(n){ return n?String(n):'0'; }
+const UST_CLS={'Открыта':'org','Ждёт счёт':'org','Ждёт оплату':'red','Ждёт накладную':'red','Ждёт новый акт':'org','Закрыта':'gry'};
+function utag(st){ return h('span',{cls:'tag '+(UST_CLS[st]||'gry')},st); }
+function urgHint(pos,lot){
+  const L=(D&&D.ul&&D.ul[pos])||[]; if(!L.length) return null;
+  const x=(lot&&L.find(l=>l[1].split(',').indexOf(lot)>=0))||(!lot?L[0]:null);
+  return x?h('div',{cls:'uh'},'⚡ из срочной поставки '+x[0]):null;
+}
+function photoBtn(key){
+  const fi=h('input',{type:'file',accept:'image/*',capture:'environment',style:'display:none'});
+  fi.onchange=()=>{ const f=fi.files[0]; if(!f) return; const img=new Image(), url=URL.createObjectURL(f);
+    img.onload=()=>{ const k=Math.min(1,1600/Math.max(img.width,img.height)), cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k;
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); PH[key]={data:cv.toDataURL('image/jpeg',0.7).split(',')[1],type:'image/jpeg'}; URL.revokeObjectURL(url); render(); };
+    img.src=url; };
+  return h('div',null,fi,h('button',{cls:'btn sec',onclick:()=>fi.click()},PH[key]?'📷 Фото готово ✓ (переснять)':'📷 Фото документа (по желанию)'));
+}
+function chainChips(steps,done,cur){
+  const c=h('div',{cls:'chain'});
+  steps.forEach((s,i)=>{ if(i) add(c,h('span',{cls:'sub'},'›')); add(c,h('span',{cls:'cs'+(done[s]?' d':s===cur?' n':'')},(done[s]?'✓ ':'')+s.toLowerCase())); });
+  return c;
+}
+// Следующий шаг цепочки: Счёт → Оплата → Накладная
+function chainForm(ref,ch,expQ,expSum,locked){
+  const next=['Счёт','Оплата','Накладная'].find(k=>!ch[k]); if(!next) return null;
+  const c=h('div',{cls:'card'}), f=(F.ch||(F.ch={}))[ref+next]||(F.ch[ref+next]={no:'',sum:''});
+  if(locked){ add(c,h('div',{cls:'h2'},'Дальше: '+next.toLowerCase()),h('div',{cls:'sub'},locked)); return c; }
+  if(next==='Счёт'){
+    const fs=field('Сумма, ₸',f,'sum',{type:'number',inputmode:'decimal'}); fs[1].onchange=()=>render();
+    add(c,h('div',{cls:'h2'},'Пришёл счёт'),h('div',{cls:'two'},h('div',null,field('№ счёта',f,'no')),h('div',null,fs)));
+    const diff=(Number(f.sum)||0)-expSum;
+    add(c,h('div',{cls:'cmp'},h('span',null,'Ожидаем: использовано '+expQ+' шт'),h('span',null,expSum?money(expSum):'цены нет'),
+      h('span',{cls:'tt'},'Разница'),h('span',{cls:'tt '+(f.sum===''||!expSum?'':diff?'badc':'okc')},f.sum===''||!expSum?'—':diff?money(diff):'0 ✓')));
+    if(!expSum) add(c,h('div',{cls:'sub'},'Цена AMD в «Справочнике» не заполнена: сумма не проверяется, только количество.'));
+  } else if(next==='Оплата'){
+    add(c,h('div',{cls:'h2'},'Оплата'),h('div',{cls:'sub'},'Счёт № '+ch['Счёт'].no+' на '+money(ch['Счёт'].sum)+' ₸. Дата оплаты — сегодня.'));
+  } else {
+    add(c,h('div',{cls:'h2'},'Пришла накладная'),h('div',{cls:'sub'},'Накладная на отпуск запасов на сторону: выдают после оплаты.'),field('№ накладной',f,'no'));
+  }
+  if(next!=='Оплата') add(c,photoBtn(ref+next));
+  add(c,h('button',{cls:'btn'+(next==='Оплата'?' grn':''),onclick:()=>{
+    if(next!=='Оплата'&&!f.no) return toast('Впишите №',true);
+    if(next==='Счёт'&&expSum&&Number(f.sum)!==expSum&&!confirm('Сумма счёта не совпадает с нашим учётом. Всё равно записать?')) return;
+    post({api:'chain',ref:ref,kind:next,no:f.no,sum:f.sum,q:next==='Счёт'?expQ:'',photo:PH[ref+next]},()=>{ delete F.ch[ref+next]; delete PH[ref+next]; saveF(); });
+  }},next==='Оплата'?'✓ Оплачено':'Записать '+next.toLowerCase()));
+  return c;
+}
+
+// ---------- Срочные поставки: список ----------
+SCREENS.urg=function(A,arg){
+  const closed=!!(arg&&arg.closed), U=(D&&D.urgent||[]).filter(u=>(u.st==='Закрыта')===closed);
+  add(A,head('Срочные поставки',true));
+  const m=h('main');
+  add(m,h('div',{cls:'seg'},h('button',{cls:closed?'':'on',onclick:()=>{ S.arg={}; render(); }},'Не закрыты · '+(D&&D.urgent||[]).filter(u=>u.st!=='Закрыта').length),
+    h('button',{cls:closed?'on':'',onclick:()=>{ S.arg={closed:1}; render(); }},'Закрытые')));
+  if(!U.length) add(m,h('div',{cls:'card sub'},closed?'Закрытых пока нет':'Все срочные поставки закрыты. Новая вносится через «Приход» → «Срочная поставка».'));
+  U.forEach(u=>{ const t=u.tot, c=h('div',{cls:'card click',onclick:()=>go('urg1',{ref:u.ref})});
+    add(c,h('div',{style:'display:flex;justify-content:space-between;gap:8px'},h('b',null,u.ref+' · '+u.d.slice(0,5)),utag(u.st)),
+      h('div',{cls:'sub'},(u.dt||'Срочная')+' · '+(u.firm||'').replace('ТОО ','')),
+      h('div',{style:'margin-top:4px'},u.lines.map(l=>sn(l.pos)+' — '+l.inc+' шт').join('; ')),
+      chainChips(['Остаток','Счёт','Оплата','Накладная'],Object.assign({'Остаток':t.rem===0},u.chain),u.st==='Открыта'?'Остаток':u.st.replace('Ждёт ','').replace(/^./,x=>x.toUpperCase())));
+    add(m,c); });
+  add(A,m);
+};
+
+// ---------- Срочная поставка: карточка ----------
+SCREENS.urg1=function(A,arg){
+  const u=(D&&D.urgent||[]).find(x=>x.ref===arg.ref);
+  if(!u){ add(A,head('Поставка',true),h('main',null,h('div',{cls:'card'},'Не найдена. Обновите данные.'))); return; }
+  const hd=head(u.ref,true); add(hd,utag(u.st)); add(A,hd);
+  const m=h('main'), t=u.tot;
+  const c=h('div',{cls:'card'}); add(c,h('div',{cls:'sub'},(u.dt||'Срочная поставка')+' от '+u.d+' · '+(u.firm||'').replace('ТОО ','')));
+  u.lines.forEach(l=>add(c,h('div',{cls:'line'},h('div',{cls:'ttl'},l.pos),l.lots.length?h('div',{cls:'sub'},'LOT '+l.lots.join(', ')):null,
+    h('div',{cls:'nums'},h('div',null,h('b',null,l.inc),h('span',null,'пришло')),h('div',{cls:l.use?'g':''},h('b',null,l.use),h('span',null,'использовали')),
+      h('div',{cls:l.ret+l.keep?'g':''},h('b',null,l.ret+l.keep),h('span',null,l.keep?'вернули/оставили':'вернули')),h('div',{cls:l.rem?'z':'g'},h('b',null,l.rem),h('span',null,'осталось'))),
+    l.uses.length?h('div',{cls:'sub',style:'margin-top:6px'},'Использовали: '+l.uses.map(x=>x[0].slice(0,5)+(x[1]?' LOT '+x[1]:'')).join('; ')):null)));
+  add(m,c);
+  if(t.rem>0){
+    const f=(F.ur||(F.ur={}))[u.ref]||(F.ur[u.ref]={mode:'',q:{}});
+    const R=h('div',{cls:'card'}); add(R,h('div',{cls:'h2'},'Что делаем с остатком ('+t.rem+' шт)?'));
+    add(R,h('div',{cls:'btns'},h('button',{cls:'btn'+(f.mode==='ret'?' org':' sec'),onclick:()=>{ f.mode='ret'; saveF(); render(); }},'↩ Вернуть в AMD'),
+      h('button',{cls:'btn'+(f.mode==='keep'?'':' sec'),onclick:()=>{ f.mode='keep'; saveF(); render(); }},'📦 Оставить на склад')));
+    if(!f.mode) add(R,h('div',{cls:'sub',style:'margin-top:8px'},'До конца месяца остаток нужно вернуть. «Оставить» по документам = возврат + приход по новому акту: приложение запишет оба шага сразу.'));
+    else {
+      u.lines.filter(l=>l.rem>0).forEach(l=>{ if(f.q[l.pos]==null) f.q[l.pos]=l.rem; const o={v:f.q[l.pos]};
+        add(R,h('div',{cls:'line'},h('div',{cls:'ttl'},sn(l.pos)),h('div',{cls:'sub'},'осталось '+l.rem),qtyCtl(o,'v',0,()=>{ f.q[l.pos]=Math.min(l.rem,Number(o.v)||0); saveF(); }))); });
+      if(f.mode==='ret') add(R,photoBtn('ret'+u.ref));
+      add(R,h('button',{cls:'btn'+(f.mode==='ret'?' org':''),onclick:()=>{
+        const items=u.lines.filter(l=>l.rem>0&&Number(f.q[l.pos])>0).map(l=>({pos:l.pos,lot:l.lots.length===1?l.lots[0]:'',q:Number(f.q[l.pos])}));
+        if(!items.length) return toast('Укажите количество',true);
+        post({api:'urgentRet',ref:u.ref,mode:f.mode==='keep'?'keep':'ret',items:items,photo:PH['ret'+u.ref]},()=>{ delete F.ur[u.ref]; delete PH['ret'+u.ref]; saveF(); });
+      }},f.mode==='keep'?'Оставить на складе (войдёт в новый акт)':'Записать возврат'));
+    }
+    add(m,R);
+  }
+  const done=Object.assign({'Остаток':t.rem===0},u.chain);
+  const C=h('div',{cls:'card'}); add(C,h('div',{cls:'h2'},'Закрытие'),chainChips(['Остаток','Счёт','Оплата','Накладная'],done,t.rem?'Остаток':['Счёт','Оплата','Накладная'].find(k=>!u.chain[k])));
+  ['Счёт','Оплата','Накладная'].forEach(k=>{ const x=u.chain[k]; if(x) add(C,h('div',{cls:'sub'},k+(x.no?' № '+x.no:'')+' · '+x.d+(x.sum?' · '+money(x.sum)+' ₸':'')+(x.ph?' · фото ✓':''))); });
+  if(t.use===0&&t.rem===0) add(C,h('div',{cls:'sub'},'Всё вернули, ничего не использовали: счёта не будет. Поставка закрыта.'));
+  add(m,C);
+  if(t.use>0) add(m,chainForm(u.ref,u.chain,t.use,t.sum,t.rem>0?'Сначала решите, что с остатком: счёт выставят после возврата.':''));
+  add(A,m);
+};
+
+// ---------- Ревизия и новый акт ----------
+function uRemMap(){ const m={}; (D&&D.urgent||[]).forEach(u=>u.lines.forEach(l=>{ if(l.rem>0) m[l.pos]=(m[l.pos]||0)+l.rem; })); return m; }
+SCREENS.rev=function(A){
+  add(A,head('Ревизия и новый акт',true));
+  const m=h('main'), sk=D&&D.sklad||{rows:[]}, RV=D&&D.revs||[];
+  const n=sk.rows.reduce((a,r)=>a+r.sh,0), used=sk.rows.reduce((a,r)=>a+r.use,0);
+  add(m,h('div',{cls:'card'},h('div',{cls:'h2'},'Склад под отчёт сейчас'),h('div',{cls:'sub'},sk.from?'Период: после ревизии '+sk.from:'Ревизий ещё не было: период с начала учёта'),
+    h('div',{cls:'cmp'},h('span',null,'Должно лежать'),h('span',null,n+' шт'),h('span',null,'Использовано за период'),h('span',null,used+' шт')),
+    h('button',{cls:'btn',onclick:()=>go('revDo')},'Начать ревизию')));
+  if(RV.length){ const c=h('div',{cls:'card'}); add(c,h('div',{cls:'sub'},'Ревизии'));
+    RV.forEach(v=>add(c,h('div',{cls:'row click',onclick:()=>go('rev1',{id:v.id})},h('div',{cls:'nm'},'Ревизия '+v.d,h('div',{cls:'sub'},'использовано '+v.tot.use+' шт'+(v.tot.diff?' · расхождение '+v.tot.diff:''))),utag(v.st))));
+    add(m,c); }
+  add(A,m);
+};
+SCREENS.revDo=function(A){
+  const f=F.rv||(F.rv={d:today(),cnt:{},open:{}});
+  const hd=head('Ревизия склада',true); add(A,hd);
+  const m=h('main'), sk=D&&D.sklad||{rows:[]}, UR=uRemMap();
+  const rows=sk.rows.map(r=>({pos:r.pos,sh:r.sh,u:UR[r.pos]||0,use:r.use})).filter(r=>r.sh||r.u).sort((a,b)=>a.pos<b.pos?-1:1);
+  const c=h('div',{cls:'card'});
+  add(c,field('Дата среза',f,'d',{type:'date'}),h('div',{cls:'sub'},'Всё, что списано позже этой даты, пойдёт в следующий период.'));
+  add(c,h('div',{cls:'warn'},'Сверьте полку со списком. Совпало — ✓. Не совпало — впишите, сколько лежит. Считается всё, что лежит, вместе со срочными.'));
+  add(c,h('button',{cls:'btn grn',onclick:()=>scanLabel(r=>{ const it=findImpl(r); if(!it) return toast('Не узнал имплант. Отметьте его в списке вручную.',true);
+    if(!rows.some(x=>x.pos===it.pos)) return toast(shortName(it)+': по учёту на складе нет. Отметьте директору.',true);
+    if(!f.sc) f.sc={}; if(!f.sc[it.pos]){ f.sc[it.pos]=1; f.cnt[it.pos]=0; } f.cnt[it.pos]=(Number(f.cnt[it.pos])||0)+1; saveF(); render(); toast(shortName(it)+': насчитано '+f.cnt[it.pos]); })},'📷 Считать сканером (каждый скан = 1 шт)'));
+  add(m,c);
+  const L=h('div',{cls:'card'}); add(L,h('div',{cls:'sub'},'ДОЛЖНО ЛЕЖАТЬ → ЛЕЖИТ'));
+  let chk=0, diff=0;
+  rows.forEach(r=>{ const exp=r.sh+r.u, v=f.cnt[r.pos], set=v!=null&&v!=='';
+    if(set){ chk++; diff+=Number(v)-exp; }
+    const o={v:set?v:exp};
+    add(L,h('div',{cls:'row',style:'flex-wrap:wrap'},h('div',{cls:'nm'},sn(r.pos),h('div',{cls:'sub'},'должно '+exp+(r.u?' (склад '+r.sh+' + срочно '+r.u+')':'')+(set&&Number(v)!==exp?' · ':''),set&&Number(v)!==exp?h('span',{cls:'badc'},'лежит '+v):null)),
+      f.open[r.pos]?qtyCtl(o,'v',0,()=>{ f.cnt[r.pos]=Number(o.v)||0; saveF(); }):h('button',{cls:'lnk',onclick:()=>{ f.open[r.pos]=1; f.cnt[r.pos]=set?v:exp; saveF(); render(); }},'±'),
+      h('button',{cls:'ck'+(set?' on':''),onclick:()=>{ if(set&&!f.open[r.pos]) delete f.cnt[r.pos]; else f.cnt[r.pos]=set?v:exp; saveF(); render(); }},'✓')));
+  });
+  if(!rows.length) add(L,h('div',{cls:'sub'},'По учёту на складе под отчёт ничего нет'));
+  add(m,L);
+  const sum=sk.rows.reduce((a,r)=>a+r.use*prOf(r.pos),0), useQ=sk.rows.reduce((a,r)=>a+r.use,0);
+  add(m,h('div',{cls:'card'},h('div',{cls:'cmp'},h('span',null,'Проверено'),h('span',null,chk+' из '+rows.length),
+    h('span',null,'Использовано за период'),h('span',null,useQ+' шт'+(sum?' · '+money(sum)+' ₸':'')),
+    h('span',{cls:'tt'},'Расхождение'),h('span',{cls:'tt '+(diff?'badc':'okc')},diff?diff+' шт':'0'))));
+  add(m,h('button',{cls:'btn',disabled:chk<rows.length||null,onclick:()=>{
+    if(!confirm('Подтвердить ревизию на '+f.d.split('-').reverse().join('.')+'? Исправить потом сможет только директор в таблице.')) return;
+    const counts={}; rows.forEach(r=>counts[r.pos]=Number(f.cnt[r.pos]));
+    post({api:'revision',d:f.d,counts:counts},()=>{ F.rv=null; saveF(); NAV.pop(); S={sc:'rev'}; });
+  }},chk<rows.length?'Отметьте все позиции ('+(rows.length-chk)+' осталось)':'Подтвердить ревизию'));
+  add(A,m);
+};
+SCREENS.rev1=function(A,arg){
+  const v=(D&&D.revs||[]).find(x=>x.id===arg.id);
+  if(!v){ add(A,head('Ревизия',true),h('main',null,h('div',{cls:'card'},'Не найдена. Обновите данные.'))); return; }
+  const hd=head('Ревизия '+v.d,true); add(hd,utag(v.st)); add(A,hd);
+  const m=h('main'), c=h('div',{cls:'card'});
+  add(c,h('div',{cls:'h2'},'Итог для сверки с ведомостью AMD'));
+  const tb=h('table',{cls:'t'}); add(tb,h('tr',null,['Позиция','Передано','Исп.','Должно','Лежит','±'].map(x=>h('th',null,x))));
+  v.rows.forEach(r=>add(tb,h('tr',null,h('td',null,sn(r[0])),h('td',null,r[1]+r[2]+r[3]),h('td',null,r[4]),h('td',null,r[6]),h('td',null,r[7]),h('td',{cls:r[8]?'badc':''},r[8]))));
+  const T=v.tot; add(tb,h('tr',{cls:'s'},h('td',null,'Итого'),h('td',null,T.st+T.inc+T.adj),h('td',null,T.use),h('td',null,T.sh),h('td',null,T.lie),h('td',{cls:T.diff?'badc':''},T.diff)));
+  add(c,h('div',{cls:'scroll',style:'overflow-x:auto'},tb));
+  if(T.diff) add(c,h('div',{cls:'warn'},'Расхождение '+T.diff+' шт. Директор решает: найти операцию или оформить «Корректировку».'));
+  add(c,h('div',{cls:'cmp'},h('span',null,'К оплате AMD'),h('b',null,T.use+' шт'+(T.pay?' · '+money(T.pay)+' ₸':''))));
+  const steps=['Счёт','Оплата','Накладная','Акт'], cur=steps.find(k=>!v.chain[k]);
+  add(c,chainChips(steps,v.chain,cur));
+  steps.forEach(k=>{ const x=v.chain[k]; if(x) add(c,h('div',{cls:'sub'},k+(x.no?' № '+x.no:'')+' · '+x.d+(x.sum?' · '+(k==='Акт'?x.q+' шт · ':'')+money(x.sum)+' ₸':''))); });
+  add(m,c);
+  if(T.use>0) add(m,chainForm(v.id,v.chain,T.use,T.pay,''));
+  if(!v.chain['Акт']) add(m,h('div',{cls:'card'},h('div',{cls:'h2'},'Новый акт на начало месяца'),h('div',{cls:'sub'},v.chain['Накладная']?'Остаток после ревизии + пополнение. Остаток заново не вносится.':'Обычно AMD привозит новый акт после оплаты и накладной.'),
+    h('button',{cls:'btn'+(v.chain['Накладная']?' grn':' sec'),onclick:()=>go('act',{id:v.id})},'Внести новый акт')));
+  add(A,m);
+};
+SCREENS.act=function(A,arg){
+  const f=F.act||(F.act={id:arg.id,no:'',d:today(),firm:'',items:[],pk:{},pq:'',ps:''});
+  if(f.id!==arg.id) Object.assign(f,{id:arg.id,items:[],no:'',pq:'',ps:''});
+  add(A,head('Новый акт склада',true));
+  const m=h('main'), c=h('div',{cls:'card'});
+  add(c,h('div',{cls:'two'},h('div',null,field('№ акта',f,'no')),h('div',null,field('Дата',f,'d',{type:'date'}))));
+  add(c,h('label',null,'Юрлицо'),h('div',{cls:'chips'},FIRMS.slice(0,2).map(t=>h('button',{cls:'chip'+(f.firm===t?' on':''),onclick:()=>{ f.firm=t; saveF(); render(); }},t.replace('ТОО ','')))));
+  add(m,c);
+  const BR=D&&D.br||{}; let haveQ=0, haveS=0; Object.keys(BR).forEach(p=>{ const q=BR[p]['Склад']||0; if(q>0){ haveQ+=q; haveS+=q*prOf(p); } });
+  const newQ=f.items.reduce((a,x)=>a+(Number(x.q)||0),0), newS=f.items.reduce((a,x)=>a+(Number(x.q)||0)*prOf(x.pos),0);
+  const W=h('div',{cls:'card'});
+  add(W,h('div',{cls:'row'},h('div',{cls:'nm'},h('b',null,'1. Уже на складе'),h('div',{cls:'sub'},'остаток после ревизии и оставленное срочное: заново не вносится')),h('span',{cls:'r'},haveQ+' шт')));
+  add(W,h('div',{cls:'row'},h('div',{cls:'nm'},h('b',null,'2. Новое пополнение'),h('div',{cls:'sub'},'сканом при приёмке')),h('span',{cls:'r'},newQ+' шт')));
+  add(W,scanFirst((it,r)=>{ const x=f.items.find(y=>y.pos===it.pos&&y.lot===(r.lot||'')); if(x) x.q=(Number(x.q)||0)+1; else f.items.push({pos:it.pos,lot:r.lot||'',e:r.e||'',q:1}); saveF(); render(); toast(shortName(it)+' +1'); },
+    ()=>toast('Не узнал имплант: добавьте его через список ниже',true)));
+  f.items.forEach((x,i)=>add(W,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},x.lot?'LOT '+x.lot:'без LOT'),
+    h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1,()=>render()),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'убрать')))));
+  add(m,W);
+  add(m,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,lot:'',e:''}); saveF(); render(); },{title:'Добавить пополнение без скана'}));
+  const totQ=haveQ+newQ, totS=haveS+newS, dq=(Number(f.pq)||0)-totQ, ds=(Number(f.ps)||0)-totS;
+  const P=h('div',{cls:'card'}); add(P,h('div',{cls:'h2'},'Сверка с бумажным актом'));
+  add(P,h('div',{cls:'two'},h('div',null,field('Итого в акте, шт',f,'pq',{type:'number',inputmode:'numeric'})),h('div',null,field('Итого в акте, ₸',f,'ps',{type:'number',inputmode:'decimal'}))));
+  add(P,h('button',{cls:'lnk',onclick:()=>render()},'↻ сверить'));
+  add(P,h('div',{cls:'cmp'},h('span',null,'Приложение считает'),h('span',null,totQ+' шт'+(totS?' · '+money(totS):'')),
+    h('span',{cls:'tt'},'Разница'),h('span',{cls:'tt '+(f.pq===''?'':(dq||(f.ps!==''&&totS&&ds))?'badc':'okc')},f.pq===''?'—':(dq?dq+' шт':'0 шт')+(f.ps!==''&&totS?' · '+(ds?money(ds)+' ₸':'0 ₸'):'')+(dq||(f.ps!==''&&totS&&ds)?'':' ✓ можно подписывать'))));
+  const rv=(D&&D.revs||[]).find(x=>x.id===f.id); if(rv&&rv.tot.diff&&f.pq!=='') add(P,h('div',{cls:'warn'},'В ревизии было расхождение '+rv.tot.diff+' шт. Пока директор не оформит «Корректировку», учёт и акт будут отличаться на это число.'));
+  add(P,photoBtn('act'+f.id));
+  add(P,h('button',{cls:'btn grn',onclick:()=>{
+    if(!f.no) return toast('Впишите № акта',true); if(!f.firm) return toast('Выберите юрлицо',true);
+    if(f.pq!==''&&dq&&!confirm('Акт не сходится с учётом на '+dq+' шт. Всё равно записать?')) return;
+    post({api:'actNew',rev:f.id,no:f.no,d:f.d,firm:f.firm,items:f.items,paperQ:f.pq,paperSum:f.ps,photo:PH['act'+f.id]},()=>{ F.act=null; delete PH['act'+arg.id]; saveF(); back(); });
+  }},'Записать акт'));
+  add(P,h('div',{cls:'sub',style:'text-align:center;margin-top:6px'},'В «Приход» запишется только пополнение ('+newQ+' шт). Остаток не задвоится.'));
+  add(m,P); add(A,m);
+};
+
+// ---------- Отчёт месяца ----------
+SCREENS.rep=function(A,arg){
+  arg=arg||{}; const tab=arg.tab||'s';
+  add(A,head('Отчёт месяца',true));
+  const m=h('main');
+  add(m,h('div',{cls:'seg'},h('button',{cls:tab==='s'?'on':'',onclick:()=>{ S.arg={tab:'s'}; render(); }},'Склад под отчёт'),h('button',{cls:tab==='u'?'on':'',onclick:()=>{ S.arg={tab:'u'}; render(); }},'Срочные')));
+  if(tab==='s'){
+    const RV=D&&D.revs||[], sel=arg.p||(RV[0]?RV[0].id:'now');
+    add(m,h('div',{cls:'chips'},h('button',{cls:'chip'+(sel==='now'?' on':''),onclick:()=>{ S.arg={tab:'s',p:'now'}; render(); }},'Сейчас'),RV.slice(0,6).map(v=>h('button',{cls:'chip'+(sel===v.id?' on':''),onclick:()=>{ S.arg={tab:'s',p:v.id}; render(); }},'Ревизия '+v.d.slice(0,5)))));
+    const v=RV.find(x=>x.id===sel), c=h('div',{cls:'card'});
+    const rows=v?v.rows.map(r=>({pos:r[0],st:r[1],inc:r[2]+r[3],use:r[4],sh:r[6],lie:r[7],diff:r[8],pay:r[10]})):(D&&D.sklad?D.sklad.rows:[]).map(r=>({pos:r.pos,st:r.st,inc:r.inc+r.adj,use:r.use,sh:r.sh,lie:null,diff:null,pay:r.use*prOf(r.pos)}));
+    const tb=h('table',{cls:'t'}); add(tb,h('tr',null,['Позиция','Начало','+Пришло','Исп.','Должно','Лежит','±'].map(x=>h('th',null,x))));
+    const T={st:0,inc:0,use:0,sh:0,lie:0,diff:0,pay:0};
+    rows.forEach(r=>{ Object.keys(T).forEach(k=>T[k]+=Number(r[k])||0);
+      add(tb,h('tr',null,h('td',null,sn(r.pos)),h('td',null,r.st),h('td',null,r.inc),h('td',null,r.use),h('td',null,r.sh),h('td',null,r.lie==null?'—':r.lie),h('td',{cls:r.diff?'badc':''},r.diff==null?'—':r.diff))); });
+    add(tb,h('tr',{cls:'s'},h('td',null,'Итого'),h('td',null,T.st),h('td',null,T.inc),h('td',null,T.use),h('td',null,T.sh),h('td',null,v?T.lie:'—'),h('td',{cls:T.diff?'badc':''},v?T.diff:'—')));
+    add(c,h('div',{style:'overflow-x:auto'},tb));
+    if(!v) add(c,h('div',{cls:'sub',style:'margin-top:6px'},'Текущий период ещё не закрыт ревизией: «Лежит» появится после пересчёта.'));
+    const bill=v&&v.chain['Счёт'];
+    add(c,h('div',{cls:'cmp',style:'margin-top:10px'},h('span',null,'К оплате по нашему учёту'),h('span',null,T.use+' шт'+(T.pay?' · '+money(T.pay):'')),
+      bill?[h('span',null,'Счёт AMD № '+bill.no),h('span',null,(bill.q||'?')+' шт · '+money(bill.sum)),
+        h('span',{cls:'tt'},'Разница'),h('span',{cls:'tt '+((bill.sum-T.pay)&&T.pay?'badc':'okc')},T.pay?money(bill.sum-T.pay)+' ₸':'цены не заполнены')]:null));
+    if(v) add(c,chainChips(['Счёт','Оплата','Накладная','Акт'],v.chain,['Счёт','Оплата','Накладная','Акт'].find(k=>!v.chain[k])));
+    add(m,c);
+  } else {
+    const U=D&&D.urgent||[], months=[], mk=d=>d.slice(6)+'-'+d.slice(3,5), ml=k=>k.slice(5)+'.'+k.slice(0,4);
+    U.forEach(u=>{ const k=mk(u.d); if(months.indexOf(k)<0) months.push(k); }); months.sort().reverse();
+    const sel=arg.mo||months[0]||'';
+    add(m,h('div',{cls:'chips'},months.slice(0,6).map(k=>h('button',{cls:'chip'+(sel===k?' on':''),onclick:()=>{ S.arg={tab:'u',mo:k}; render(); }},ml(k)))));
+    const list=U.filter(u=>mk(u.d)===sel||u.st!=='Закрыта'&&mk(u.d)<sel), c=h('div',{cls:'card'});
+    const tb=h('table',{cls:'t'}); add(tb,h('tr',null,['Документ','Зак.','Исп.','Верн.','Счёт','Опл.','Накл.'].map(x=>h('th',null,x))));
+    const T={inc:0,use:0,ret:0,b:0,p:0,n:0};
+    list.forEach(u=>u.lines.forEach((l,i)=>{ const ch=u.chain, b=ch['Счёт']?l.use:0, p=ch['Оплата']?l.use:0;
+      T.inc+=l.inc; T.use+=l.use; T.ret+=l.ret+l.keep; T.b+=b; T.p+=p; if(i===0&&ch['Накладная']) T.n++;
+      add(tb,h('tr',{cls:'click',onclick:()=>go('urg1',{ref:u.ref})},h('td',null,u.ref,h('div',{cls:'sub'},sn(l.pos))),h('td',null,l.inc),h('td',null,l.use),h('td',{cls:l.rem?'badc':''},(l.ret+l.keep)+(l.rem?' (ост. '+l.rem+')':'')),
+        h('td',null,ch['Счёт']?b:'—'),h('td',{cls:l.use&&!ch['Оплата']?'badc':''},ch['Оплата']?p:(l.use?'0':'—')),h('td',{cls:l.use&&!ch['Накладная']?'badc':'okc'},ch['Накладная']?'✓':(l.use?'—':'')))); }));
+    add(tb,h('tr',{cls:'s'},h('td',null,'Итого'),h('td',null,T.inc),h('td',null,T.use),h('td',null,T.ret),h('td',null,T.b),h('td',null,T.p),h('td',null,T.n+'/'+list.filter(u=>u.tot.use).length)));
+    add(c,h('div',{style:'overflow-x:auto'},tb));
+    if(!list.length) add(c,h('div',{cls:'sub'},'Срочных поставок нет'));
+    add(c,h('div',{cls:'warn'},'Проверка: заказали = использовали + вернули; счёт = использовали. Красное — не закрыто. Нажмите на строку, чтобы открыть поставку.'));
+    add(m,c);
+  }
+  add(A,m);
+};
+
 // ---------- Ключ ----------
 function setup(){
   const m=h('main'), c=h('div',{cls:'card'});
@@ -1070,7 +1373,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='23';
+const VER='24';
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
 checkVer(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVer(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&K&&(!D||Date.now()-D.time>60000)) load(); });
