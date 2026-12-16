@@ -1,5 +1,5 @@
 // Кэш оболочки приложения «Склад»; данные из таблицы всегда берутся из сети.
-var C = 'skl-app-v10';
+var C = 'skl-app-v11';
 var FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('skl-') === 0 && k !== C; }).map(function (k) { return caches.delete(k); })); })); self.clients.claim(); });
