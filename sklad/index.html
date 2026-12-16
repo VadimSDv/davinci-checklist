@@ -999,44 +999,50 @@ SCREENS.inc=function(A,arg){
       h('div',{cls:'nm'},(o.pat||'без фамилии')+(o.op?' · '+o.op:''),h('div',{cls:'sub'},o.doc+' · '+o.d)),tag(ordStatus(o)))));
   }
   add(m,c);
-  // Сканирование: сначала карточка (размер, LOT, срок, кол-во), потом «Переместить на склад»
-  if(f.cand){
-    const cd=f.cand, it=BYPOS[cd.pos];
-    const K=h('div',{cls:'card zg',id:'cand'}); add(K,h('div',{cls:'h2'},'📷 Отсканировано'));
-    if(it){
-      add(K,h('div',{style:'font-size:19px;font-weight:700;line-height:1.3'},it.z||it.pos),
-        h('div',{cls:'sub',style:'font-size:14px'},[sysName(it.sys),it.w,it.s].filter(Boolean).join(' · ')),
-        h('div',{cls:'sub'},stockTxt(it.pos)),
-        h('button',{cls:'lnk',onclick:()=>{ cd.pos=''; cd.learn=!!(cd.gtin||cd.ref); saveF(); render(); }},'другой размер'));
-    } else {
-      add(K,h('div',{cls:'warn'},'Этот имплант ещё не знаю. Выберите размер один раз: дальше он будет определяться сам.'));
-      add(K,picker(f.pkc||(f.pkc={}),(x)=>{ cd.pos=x.pos; cd.learn=!!cd.gtin; saveF(); render(); const k=$('cand'); if(k) k.scrollIntoView({block:'start',behavior:'smooth'}); },{noQty:true,filter:x=>x.w==='Имплант',title:'Какой это имплант'}));
-    }
-    add(K,h('div',{cls:'two'},h('div',null,field('LOT',cd,'lot')),h('div',null,field('Срок годности',cd,'e',{type:'date'}))));
-    add(K,h('label',null,'Количество'),qtyCtl(cd,'q',1));
-    add(K,h('button',{cls:'btn grn',disabled:!it||null,onclick:()=>{
-      const q=Number(cd.q)||0; if(q<1) return toast('Укажите количество',true);
-      if(snDup(f.items,cd.sn)) return toast('Эта упаковка уже в списке (SN '+cd.sn+'). Повторно не добавляю.',true);
-      const x=f.items.find(y=>y.pos===cd.pos&&y.lot===cd.lot&&(y.e||'')===(cd.e||''))||f.items.find(y=>y.pos===cd.pos&&!y.lot);
-      if(x&&x.lot){ x.q=(Number(x.q)||0)+q; addSn(x,cd.sn); } else if(x){ x.lot=cd.lot; x.e=cd.e; x.q=q; x.sn=cd.sn||''; } else f.items.push({pos:cd.pos,q:q,lot:cd.lot||'',e:cd.e||'',sn:cd.sn||''});
-      const learn=cd.learn&&cd.gtin?{gtin:cd.gtin}:null, pos=cd.pos;
-      f.cand=null; saveF(); render(); toast(shortName(it)+' × '+q+' — в списке «Пришло». В конце нажмите «Записать приход».');
-      if(learn) learnCode(pos,learn,true);
-    }},'✅ Переместить на склад'),
-      h('button',{cls:'btn sec',onclick:()=>{ f.cand=null; saveF(); render(); }},'Отмена'));
+  // Приход: «Сканировать код» (каждая коробка: LOT, срок, серийный) или «Внести вручную» (без серийного)
+  const addBox=(pos,r)=>{
+    if(snInStock(r.sn)) return toast('Эта коробка уже на складе (SN '+r.sn+'). Второй раз не добавляю.',true);
+    if(snDup(f.items,r.sn)) return toast('Эта коробка уже в списке (SN '+r.sn+')',true);
+    const o=f.items.find(y=>y.src!=='scan'&&y.zr&&y.pos===pos&&(Number(y.q)||0)>0);   // ждали по заявке → закрываем сканом
+    let zr='', zl=''; if(o){ o.q=(Number(o.q)||0)-1; zr=o.zr; zl=o.zl; if(o.q<=0) f.items.splice(f.items.indexOf(o),1); }
+    f.items.push({pos:pos,q:1,lot:r.lot||'',e:r.e||'',sn:r.sn||'',src:'scan',zr:zr,zl:zl});
+    saveF(); render(); toast(shortName(BYPOS[pos]||{pos:pos})+(r.lot?' · LOT '+r.lot:'')+(r.sn?' · SN '+r.sn:'')+' — добавлен');
+  };
+  if(f.cand){   // незнакомый штрихкод: один раз выбрать размер
+    const cd=f.cand, K=h('div',{cls:'card zg',id:'cand'});
+    add(K,h('div',{cls:'h2'},'📷 Новый штрихкод'),h('div',{cls:'warn'},'Этот имплант ещё не знаю. Выберите размер один раз: дальше он будет определяться сам.'),
+      h('div',{cls:'sub'},[cd.lot?'LOT '+cd.lot:'',cd.sn?'SN '+cd.sn:''].filter(Boolean).join(' · ')));
+    add(K,picker(f.pkc||(f.pkc={}),(x)=>{ const learn=cd.gtin?{gtin:cd.gtin}:null; f.cand=null; addBox(x.pos,cd); if(learn) learnCode(x.pos,learn,true); },{noQty:true,filter:x=>x.w==='Имплант',title:'Какой это имплант'}));
+    add(K,h('button',{cls:'btn sec',onclick:()=>{ f.cand=null; saveF(); render(); }},'Отмена'));
     add(m,K);
-  } else add(m,h('div',{cls:'card'},scanFirst((it,r)=>{ if(snInStock(r.sn)) return toast('Эта коробка уже внесена на склад (SN '+r.sn+'). Второй раз не добавляю.',true); f.cand={pos:it.pos,lot:r.lot||'',e:r.e||'',sn:r.sn||'',q:1}; saveF(); render(); window.scrollTo(0,0); },
-    r=>{ f.cand={pos:'',lot:r.lot||'',e:r.e||'',sn:r.sn||'',q:1,gtin:r.gtin||'',ref:r.ref||'',learn:true}; saveF(); render(); window.scrollTo(0,0); })));
-  if(!f.cand) add(m,picker(f.pk,(it,q)=>{ const p=f.pend&&it.w==='Имплант'?f.pend:null; if(p) f.pend=null; f.items.push({pos:it.pos,q:q,lot:p?p.lot:'',e:p?p.e:''}); saveF(); render(); if(p) learnCode(it.pos,p); },{title:'Добавить позицию без заявки'}));
-  const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Пришло ('+f.items.length+')'));
-  f.items.forEach((x,i)=>add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),x.zl?h('div',{cls:'sub'},x.zl):null,snTxt(x),
-    h('div',{cls:'two'},h('div',null,field('LOT',x,'lot')),h('div',null,field('Срок годности',x,'e',{type:'date'}))),scanBtn(x,true),
-    h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'не пришло')))));
+  } else {
+    const B2=h('div',{cls:'card'});
+    add(B2,scanFirst((it,r)=>addBox(it.pos,r), r=>{ f.cand={lot:r.lot||'',e:r.e||'',sn:r.sn||'',gtin:r.gtin||'',ref:r.ref||''}; saveF(); render(); window.scrollTo(0,0); }));
+    add(B2,h('button',{cls:'btn sec',onclick:()=>{ f.man=!f.man; saveF(); render(); }},f.man?'Скрыть ручной ввод':'✍️ Внести вручную'));
+    if(f.man){ add(B2,h('div',{cls:'sub'},'Вручную — если код не читается. Серийный номер будет «без номера».'));
+      add(B2,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,lot:'',e:'',sn:'',src:'man'}); saveF(); render(); toast(shortName(it)+' × '+q+' — вручную'); },{title:'Позиция и количество'})); }
+    add(m,B2);
+  }
+  const scanned=f.items.filter(x=>x.src==='scan'), other=f.items.filter(x=>x.src!=='scan');
+  const tot=f.items.reduce((a,x)=>a+(Number(x.q)||0),0);
+  const L=h('div',{cls:'card'}); add(L,h('div',{cls:'h2'},'Пришло: '+tot+' шт'));
+  const G={}, order=[]; scanned.forEach(x=>{ if(!G[x.pos]){ G[x.pos]=[]; order.push(x.pos); } G[x.pos].push(x); });
+  f.open=f.open||{};
+  order.forEach(pos=>{ const g=G[pos], op=f.open[pos];
+    add(L,h('div',{cls:'row click',onclick:()=>{ f.open[pos]=!op; saveF(); render(); }},h('div',{cls:'nm'},pos,h('div',{cls:'sub'},'по скану · '+(op?'скрыть':'показать коробки'))),h('b',{cls:'r'},g.length+' шт')));
+    if(op) g.forEach(x=>add(L,h('div',{cls:'line',style:'margin-left:12px'},
+      h('div',{cls:'sub'},['LOT '+(x.lot||'—'),x.e?'до '+x.e.split('-').reverse().join('.'):'',x.sn?'SN '+x.sn:'без SN'].filter(Boolean).join(' · ')+(x.zl?' · '+x.zl:'')),
+      h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(f.items.indexOf(x),1); saveF(); render(); }},'убрать коробку'))));
+  });
+  other.forEach(x=>{ const i=f.items.indexOf(x); add(L,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},(x.zl?x.zl+' · ':'')+(x.src==='man'?'вручную · ':'ждём по заявке · ')+(isImpl(x.pos)?'серийный: без номера':'')),
+    h('div',{cls:'two'},h('div',null,field('LOT',x,'lot')),h('div',null,field('Срок годности',x,'e',{type:'date'}))),
+    h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'не пришло')))); });
+  if(!f.items.length) add(L,h('div',{cls:'sub'},'Сканируйте коробки — здесь появится размер и количество.'));
   add(L,h('button',{cls:'btn grn',disabled:!f.items.length||null,onclick:()=>{
     if(!f.firm) return toast('Выберите юрлицо',true);
     if(f.br==='Срочно'&&!f.doc) return toast('Впишите № документа: по нему поставка потом закрывается',true);
     if(!f.doc&&!confirm('Без № акта?')) return;
-    post({api:'income',d:f.d,firm:f.firm,doc:f.doc,br:f.br,dt:f.br==='Срочно'?f.dt:'Акт приёма-передачи',items:f.items},()=>{ F.inc={d:today(),firm:f.firm,doc:'',items:[],pk:f.pk,from:false}; saveF(); });
+    post({api:'income',d:f.d,firm:f.firm,doc:f.doc,br:f.br,dt:f.br==='Срочно'?f.dt:'Акт приёма-передачи',items:f.items.map(x=>({pos:x.pos,q:x.q,lot:x.lot,e:x.e,sn:x.sn||'',zr:x.zr||'',man:x.src!=='scan'?1:0}))},()=>{ F.inc={d:today(),firm:f.firm,doc:'',items:[],pk:f.pk,from:false}; saveF(); });
   }},f.br==='Срочно'?'Записать срочную поставку':'Записать приход на склад'));
   add(L,h('div',{cls:'sub',style:'text-align:center;margin-top:6px'},f.br==='Срочно'?'Товар попадёт в «Срочные поставки», на склад под отчёт не идёт':'Товар попадёт на склад под отчёт'));
   add(m,L); add(A,m);
@@ -1306,7 +1312,7 @@ SCREENS.act=function(A,arg){
   f.items.forEach((x,i)=>add(W,h('div',{cls:'line'},h('div',{cls:'ttl'},x.pos),h('div',{cls:'sub'},x.lot?'LOT '+x.lot:'без LOT'),snTxt(x),
     h('div',{cls:'qty',style:'justify-content:space-between;margin-top:6px'},qtyCtl(x,'q',1,()=>render()),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'убрать')))));
   add(m,W);
-  add(m,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,lot:'',e:''}); saveF(); render(); },{title:'Добавить пополнение без скана'}));
+  add(m,picker(f.pk,(it,q)=>{ f.items.push({pos:it.pos,q:q,lot:'',e:'',man:1}); saveF(); render(); },{title:'Внести вручную (серийный: без номера)'}));
   const totQ=haveQ+newQ, totS=haveS+newS, dq=(Number(f.pq)||0)-totQ, ds=(Number(f.ps)||0)-totS;
   const P=h('div',{cls:'card'}); add(P,h('div',{cls:'h2'},'Сверка с бумажным актом'));
   add(P,h('div',{cls:'two'},h('div',null,field('Итого в акте, шт',f,'pq',{type:'number',inputmode:'numeric'})),h('div',null,field('Итого в акте, ₸',f,'ps',{type:'number',inputmode:'decimal'}))));
