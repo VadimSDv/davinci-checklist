@@ -57,6 +57,7 @@ textarea{min-height:60px}
 .th{padding:9px 0;border:1px solid #ccd;border-radius:8px;background:#fff;font:inherit;font-size:13px;cursor:pointer;color:#1c1c1e}
 .th.on{background:#e3f0ff;border-color:#1f6fe5}.th.imp{background:#1f6fe5;color:#fff}.th.cur{outline:3px solid #ef8a00}
 .tp{border:2px solid #1f6fe5}
+.acwrap{position:relative}.acbox{display:none;position:absolute;right:0;width:min(330px,88vw);top:100%;z-index:30;background:#fff;border:1px solid #d0d5e2;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);margin-top:4px;max-height:320px;overflow:auto}.acit{padding:11px 12px;border-bottom:1px solid #eef0f5;font-size:15px}.acit span{color:#6b7280;font-size:13px}.acit.best{background:#e8f0fe}
 .scan{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;padding:12px;padding-top:max(12px,env(safe-area-inset-top))}
 .sbox{position:relative;flex:1;overflow:hidden;border-radius:14px;background:#111}.sbox video{width:100%;height:100%;object-fit:cover}
 .sframe{position:absolute;left:50%;top:50%;width:60vmin;height:60vmin;transform:translate(-50%,-50%);border:3px solid #4caf50;border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
@@ -298,6 +299,26 @@ function field(lbl,obj,key,attrs){
   const a=Object.assign({value:obj[key]==null?'':obj[key]},attrs||{});
   const i=h('input',a); i.oninput=()=>{ obj[key]=i.value; saveF(); };
   return [h('label',null,lbl),i];
+}
+// № акта / документа с автопоиском: по нажатию — 10 последних, по вводу — фильтр, лучший вариант первым
+function docField(f){
+  const lab=f.br==='Срочно'?'№ документа (УТ-…)':'№ акта';
+  const all=(D&&D.acts||[]).filter(a=>a.br===f.br);
+  const norm=x=>String(x||'').toLowerCase().replace(/[\s№]+/g,'');
+  const inp=h('input',{value:f.doc||'',autocomplete:'off',autocapitalize:'off',placeholder:all.length?'последние ▾':''});
+  const box=h('div',{cls:'acbox'});
+  const pick=a=>{ f.doc=a.doc; if(a.firm&&FIRMS.indexOf(a.firm)>=0) f.firm=a.firm; saveF(); box.style.display='none'; render(); };
+  const show=()=>{ const q=norm(inp.value); let L=all.slice();
+    if(q){ const sc=a=>{ const d=norm(a.doc); return d===q?0:d.indexOf(q)===0?1:d.indexOf(q)>=0?2:(d.replace(/\D/g,'')===q.replace(/\D/g,'')&&q.replace(/\D/g,'')?1.5:9); };
+      L=L.map(a=>[sc(a),a]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]).map(x=>x[1]); }
+    L=L.slice(0,10); box.innerHTML='';
+    if(!L.length){ box.style.display='none'; return; }
+    L.forEach((a,i)=>box.appendChild(h('div',{cls:'acit'+(q&&i===0?' best':''),onpointerdown:e=>{ e.preventDefault(); pick(a); }},
+      h('b',null,a.doc),h('span',null,' · '+String(a.d||'').slice(0,5)+(a.firm?' · '+a.firm.replace('ТОО ','').replace(' group',''):'')+' · '+a.q+' шт'))));
+    box.style.display='block'; };
+  inp.oninput=()=>{ f.doc=inp.value; saveF(); show(); };
+  inp.onfocus=show; inp.onblur=()=>setTimeout(()=>{ box.style.display='none'; },200);
+  return [h('label',null,lab),h('div',{cls:'acwrap'},inp,box)];
 }
 function selectF(lbl,obj,key,list,ph){
   const s=h('select',null,h('option',{value:''},ph||'— выберите —'),list.map(v=>h('option',{value:v},v)));
@@ -989,7 +1010,7 @@ SCREENS.inc=function(A,arg){
   if(!f.br){ add(m,h('div',{cls:'sub',style:'text-align:center'},'Новый акт после ревизии вносится в «Ревизия и новый акт»')); add(A,m); return; }
   const c=h('div',{cls:'card'});
   if(f.br==='Срочно') add(c,h('label',null,'Документ'),h('div',{cls:'chips'},['Расходный ордер','Акт демо'].map(t=>h('button',{cls:'chip'+(f.dt===t?' on':''),onclick:()=>{ f.dt=t; saveF(); render(); }},t))));
-  add(c,h('div',{cls:'two'},h('div',null,field('Дата',f,'d',{type:'date'})),h('div',null,field(f.br==='Срочно'?'№ документа (УТ-…)':'№ акта',f,'doc'))));
+  add(c,h('div',{cls:'two'},h('div',null,field('Дата',f,'d',{type:'date'})),h('div',null,docField(f))));
   add(c,h('label',null,'Юрлицо'),h('div',{cls:'chips'},FIRMS.slice(0,2).map(t=>h('button',{cls:'chip'+(f.firm===t?' on':''),onclick:()=>{ f.firm=t; saveF(); render(); }},t.replace('ТОО ','')))));
   add(c,h('button',{cls:'btn sec',onclick:()=>{ f.from=!f.from; saveF(); render(); }},f.from?'Скрыть заявки':'📋 По заявке'));
   if(f.from){
@@ -1390,7 +1411,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='28';
+const VER='29';
 // номер версии внизу главного экрана (проверить, что телефон обновился)
 { const _home=SCREENS.home; SCREENS.home=function(A){ _home(A); add(A,h('div',{cls:'sub',style:'text-align:center;margin:12px 0 28px'},'Версия приложения: '+VER)); }; }
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
