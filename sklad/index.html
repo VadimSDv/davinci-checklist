@@ -537,8 +537,8 @@ SCREENS.order=function(A){
       h('div',{cls:'qty',style:'justify-content:space-between'},qtyCtl(x,'q',1),h('button',{cls:'lnk red',onclick:()=>{ f.items.splice(i,1); saveF(); render(); }},'убрать')),
       field('Комментарий к позиции',x,'cm',{placeholder:'необязательно'})));
   });
-  add(cart,h('label',null,'Комментарий к заказу'));
-  const ta=h('textarea',{placeholder:'например: нужен к пятнице'}); ta.value=f.cm||''; ta.oninput=()=>{ f.cm=ta.value; saveF(); }; add(cart,ta);
+  add(cart,h('label',null,'Комментарий к операции'));
+  const ta=h('textarea',{placeholder:'например: взять наборы для синуслифтинга'}); ta.value=f.cm||''; ta.oninput=()=>{ f.cm=ta.value; saveF(); }; add(cart,ta);
   add(cart,h('button',{cls:'btn',disabled:!f.items.length||null,onclick:()=>{
     if(isR('Директор')&&!f.doc) return toast('Выберите врача',true);
     post({api:'order',doc:f.doc,pat:f.pat,op:f.op,cm:f.cm,items:f.items},()=>{ F.order={doc:'',pat:'',op:'',cm:'',items:[],pk:f.pk}; saveF(); NAV=[{sc:'home'}]; S={sc:'orders'}; });
@@ -562,7 +562,7 @@ SCREENS.orders=function(A){
   const c=h('div',{cls:'card'});
   if(!list.length) add(c,h('div',{cls:'sub'},'Нет заявок'));
   list.forEach(o=>{ const st=ordStatus(o), n=o.rows.filter(r=>r.st!=='Отменена').length;
-    add(c,h('div',{cls:'row click',onclick:()=>go('ord',o.id)},h('div',{cls:'nm'},h('div',null,(o.pat||'без фамилии')+(o.op?' · опер. '+o.op:'')),h('div',{cls:'sub'},o.d+(isR('Врач')?'':' · '+(o.doc||'врач не указан'))+' · поз.: '+n)),tag(st),h('div',{cls:'r'},'›')));
+    add(c,h('div',{cls:'row click',onclick:()=>go('ord',o.id)},h('div',{cls:'nm'},h('div',null,(o.pat||'без фамилии')+(o.op?' · опер. '+o.op:'')),h('div',{cls:'sub'},o.d+(isR('Врач')?'':' · '+(o.doc||'врач не указан'))+' · поз.: '+n),o.oc?h('div',{cls:'sub',style:'color:#8a5a00'},'🧰 '+o.oc):null),tag(st),h('div',{cls:'r'},'›')));
   });
   add(m,c);
   if(isR('Врач','Директор')) add(m,h('button',{cls:'btn',onclick:()=>go('order')},'＋ Новый заказ'));
@@ -706,6 +706,7 @@ SCREENS.ord=function(A,id){
   const c=h('div',{cls:'card'});
   add(c,h('div',{style:'display:flex;justify-content:space-between;align-items:center'},h('div',{cls:'h2'},(o.pat||'без фамилии')),tag(st)));
   add(c,h('div',{cls:'sub'},'Заявка от '+o.d+' · '+(o.doc||'врач не указан')+(o.op?' · операция '+o.op:'')));
+  if(o.oc) add(c,h('div',{cls:'zone zo',style:'white-space:pre-wrap'},h('b',null,'🧰 Комментарий к операции: '),o.oc));
   const RV=coord&&!ed&&!sh?resvCalc():null;
   o.rows.forEach(r=>{
     const e=ed&&ed.rows[r.r], cancel=e&&e.cancel, chg=e&&(e.pos!==r.pos||e.q!==r.q);
@@ -1414,7 +1415,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='30';
+const VER='31';
 // номер версии внизу главного экрана (проверить, что телефон обновился)
 { const _home=SCREENS.home; SCREENS.home=function(A){ _home(A); add(A,h('div',{cls:'sub',style:'text-align:center;margin:12px 0 28px'},'Версия приложения: '+VER)); }; }
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
