@@ -219,7 +219,8 @@ function ordStatus(o){
 function isOpen(o){ const s=ordStatus(o); return s!=='Закрыта'&&s!=='Отменена'; }
 function findOrd(id){ return (D&&D.orders||[]).filter(o=>o.id===id)[0]; }
 function amdText(o){
-  const live=o.rows.filter(r=>r.st!=='Отменена');
+  const live=o.rows.filter(r=>r.st!=='Отменена'&&viaAmd(r));
+  if(!live.length) return '';
   return 'Заявка клиники «Да Винчи»\n'+(o.doc?'Врач: '+o.doc+'\n':'')+(o.pat?'Пациент: '+o.pat+'\n':'')+(o.op?'Дата операции: '+o.op+'\n':'')+'\n'+
     live.map((r,i)=>(i+1)+'. '+(r.pos||[r.f,r.l,r.w,r.z,r.s].join(' '))+' — '+r.q+' '+((BYPOS[r.pos]||{}).u||'шт')).join('\n');
 }
@@ -592,7 +593,8 @@ function resvCalc(){
   });
   return out;
 }
-function dzOf(id,r,R){ const z=(F['z'+id]||{})[r.r]; return z!==undefined?z:((R[r.r]||{}).dz||0); }
+function viaAmd(r){ return !!((r.f||'')||((BYPOS[r.pos]||{}).f||'')); } // кость, мембраны, пины, прочее — сторонний поставщик, не AMD
+function dzOf(id,r,R){ if(!viaAmd(r)) return 0; const z=(F['z'+id]||{})[r.r]; return z!==undefined?z:((R[r.r]||{}).dz||0); }
 function amdText2(o,R){
   const live=o.rows.filter(r=>(r.st==='Новая'||r.st==='')&&dzOf(o.id,r,R)>0);
   if(!live.length) return '';
@@ -637,7 +639,8 @@ function resvBox(o,r,R){
   add(box,h('div',{cls:'rvl'},'Нужно: ',h('b',null,x.need),' · на складе: ',h('b',null,x.stock),
     ' · забронировано предыдущими заявками: ',h('b',null,bf.reduce((a,b)=>a+b.q,0)),
     bf.length?' ('+bf.map(b=>(b.id===o.id?noTxt(b.no):b.pat)+(b.q>1?' ×'+b.q:'')).join(', ')+')':null));
-  if(r.st==='Новая'){
+  if(!viaAmd(r)) add(box,h('div',{cls:'rvl'},'Сторонний поставщик: в заказ AMD не входит'));
+  else if(r.st==='Новая'){
     const Z=F['z'+o.id]||(F['z'+o.id]={}); const v=dzOf(o.id,r,R);
     const set=n=>{ Z[r.r]=Math.max(0,n); saveF(); render(); };
     add(box,h('div',{cls:'rvd'+(v>0?' on':'')},h('span',null,v>0?'Дозаказать в AMD:':'Хватает со склада, дозаказ:'),
@@ -1411,7 +1414,7 @@ SCREENS.set=function(A){ add(A,head('Настройки',true),setup()); };
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 // Автообновление: если на GitHub новая версия, перезагрузиться
-const VER='29';
+const VER='30';
 // номер версии внизу главного экрана (проверить, что телефон обновился)
 { const _home=SCREENS.home; SCREENS.home=function(A){ _home(A); add(A,h('div',{cls:'sub',style:'text-align:center;margin:12px 0 28px'},'Версия приложения: '+VER)); }; }
 function checkVer(){ fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=v.trim(); if(v&&v!==VER&&sessionStorage.getItem('skl_rl')!==v){ sessionStorage.setItem('skl_rl',v); (window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve()).then(()=>location.reload()); } }).catch(()=>{}); }
